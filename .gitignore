@@ -1,0 +1,21 @@
+node_modules
+
+# misc
+.DS_Store
+.vscode
+
+# env files
+.env
+.env.*
+!.env.example
+!.env.production.example
+
+# local claude permissions
+.claude/settings.local.json
+
+# python
+__pycache__/
+
+# GitHub Pages のローカル確認用の出力
+_pages_src/
+_site/

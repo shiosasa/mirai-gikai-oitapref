@@ -1,0 +1,49 @@
+import type { Element, Root } from "hast";
+import { visit } from "unist-util-visit";
+import { extractYouTubeId } from "@/lib/utils/extract-youtube-id";
+
+/**
+ * YouTube URLをiframeに変換するrehypeプラグイン
+ */
+export function rehypeEmbedYouTube() {
+  return (tree: Root) => {
+    visit(tree, "element", (node: Element, index, parent) => {
+      if (node.tagName === "p" && parent && typeof index === "number") {
+        // p要素の中のテキストノードをチェック
+        for (const child of node.children) {
+          if (child.type === "text") {
+            const text = child.value;
+            const lines = text.split("\n");
+
+            for (const line of lines) {
+              const trimmedLine = line.trim();
+              if (trimmedLine.startsWith("https://")) {
+                const youtubeId = extractYouTubeId(trimmedLine);
+                if (youtubeId) {
+                  // YouTube URLを見つけた場合、iframe要素に置き換え
+                  const iframe: Element = {
+                    type: "element",
+                    tagName: "iframe",
+                    properties: {
+                      src: `https://www.youtube.com/embed/${youtubeId}`,
+                      frameborder: "0",
+                      allow:
+                        "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture",
+                      allowfullscreen: true,
+                      className: ["youtube-embed"],
+                    },
+                    children: [],
+                  };
+
+                  // p要素をiframe要素に置き換え
+                  parent.children[index] = iframe;
+                  return;
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  };
+}
