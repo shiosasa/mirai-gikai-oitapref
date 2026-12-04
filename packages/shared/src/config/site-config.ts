@@ -119,7 +119,7 @@ export function createSiteConfig(env: SiteConfigEnv = {}) {
     /** 公開用のOGP画像・アイコン（web/public からの相対パス。自治体ごとに差し替える） */
     assets: {
       ogpImage: "/ogp-default.png",
-      icon: "/icons/pwa/icon_default.svg",
+      icon: "/icons/pwa/icon_default.png",
     },
     /** ブランドカラー（ブラウザのテーマ色・PWA） */
     themeColor: "#a495d6",

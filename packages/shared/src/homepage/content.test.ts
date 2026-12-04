@@ -236,7 +236,7 @@ describe("homepage content", () => {
   });
   it("サイト名・シンボル・色の既定値があり、色は #RRGGBB だけ受け付ける", () => {
     expect(homepageDefaults.siteBrandName).toBeTruthy();
-    expect(homepageDefaults.siteSymbol).toBe("/illustrations/site-symbol.svg");
+    expect(homepageDefaults.siteSymbol).toBe("/illustrations/site-symbol.png");
     expect(
       parseHomepageContent({ ...homepageDefaults, brandColor: "#2266cc" })
         .brandColor
