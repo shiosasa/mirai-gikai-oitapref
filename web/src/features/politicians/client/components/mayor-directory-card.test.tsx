@@ -83,4 +83,20 @@ describe("MayorDirectoryCard", () => {
     expect(html).toContain("市長プロフィール");
     expect(html).not.toContain("まちづくりの5つの柱");
   });
+
+  it("displays the actual pillar count when three pillars are registered", () => {
+    document.body.innerHTML = renderToStaticMarkup(
+      <MayorDirectoryCard
+        mayor={{
+          ...mayor,
+          bio: "「安心」を基本方針とし、「子育て」「防災」「産業」の3つの柱。",
+        }}
+      />
+    );
+    const link = document.querySelector('a[href="/politicians/mayor"]');
+    expect(link?.textContent).toContain("まちづくりの3つの柱");
+    expect(
+      Array.from(link?.querySelectorAll("li") ?? [], (item) => item.textContent)
+    ).toEqual(["子育て", "防災", "産業"]);
+  });
 });

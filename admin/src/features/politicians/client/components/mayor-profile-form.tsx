@@ -1,6 +1,9 @@
 "use client";
 
-import { extractMayorPolicy } from "@mirai-gikai/shared/politicians/mayor-policy";
+import {
+  extractMayorPolicy,
+  formatMayorPolicyHeading,
+} from "@mirai-gikai/shared/politicians/mayor-policy";
 import Image from "next/image";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -208,7 +211,7 @@ export function MayorProfileForm({
             onChange={(event) => changeField("bio", event.target.value)}
           />
           <p className="text-sm text-muted-foreground">
-            一覧カードの「まちづくりの5つの柱」は、この紹介文から読み取ります。文章を変えると柱の表示が消える場合があるため、下のプレビューを確認してください。
+            一覧カードの「まちづくりの柱」は、この紹介文から読み取ります。文章を変えると柱の表示が消える場合があるため、下のプレビューを確認してください。
           </p>
         </div>
         <Button type="button" variant="outline" onClick={showPreview}>
@@ -269,7 +272,8 @@ export function MayorProfileForm({
               className="space-y-2 border-t pt-4"
             >
               <h3 className="font-semibold">
-                一覧カードの「まちづくりの5つの柱」
+                一覧カードの「{formatMayorPolicyHeading(policy.pillars.length)}
+                」
               </h3>
               {policy.pillars.length > 0 ? (
                 <>
@@ -282,7 +286,7 @@ export function MayorProfileForm({
                 </>
               ) : (
                 <p>
-                  紹介文から5つの柱を読み取れないため、一覧カードには柱を表示しません。
+                  紹介文から柱を読み取れないため、一覧カードには柱を表示しません。
                 </p>
               )}
             </section>
