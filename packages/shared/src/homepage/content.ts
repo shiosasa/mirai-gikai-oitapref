@@ -57,6 +57,8 @@ export function createHomepageFields(municipality: HomepageMunicipality) {
   } = municipality;
   const session = municipality.session ?? EMPTY_SESSION;
   const citySection = `${cityName}紹介`;
+  const flowerSection = `${cityName}の花`;
+  const treeSection = `${cityName}の木`;
 
   return {
     siteBrandName: {
@@ -229,6 +231,12 @@ export function createHomepageFields(municipality: HomepageMunicipality) {
       kind: "link",
       value: "/committees",
     },
+    plenaryOnlyMinutes: {
+      section: "案内バナー",
+      label: "議事録を「本会議のみ（定例会・臨時会）」モードにする",
+      kind: "toggle",
+      value: "false",
+    },
     politiciansTitle: {
       section: "案内バナー",
       label: `${siteConfig.mayorLabel}・議員紹介の見出し`,
@@ -295,56 +303,68 @@ export function createHomepageFields(municipality: HomepageMunicipality) {
       kind: "image",
       value: HOMEPAGE_PLACEHOLDER_IMAGE,
     },
+    flowerVisible: {
+      section: flowerSection,
+      label: `${cityName}の花を表示する`,
+      kind: "toggle",
+      value: "true",
+    },
     flowerTitle: {
-      section: citySection,
+      section: flowerSection,
       label: "花の見出し",
       kind: "text",
       value: `${siteConfig.municipalityKind}の花`,
     },
     flowerImage: {
-      section: citySection,
+      section: flowerSection,
       label: "花の画像",
       kind: "image",
       value: HOMEPAGE_PLACEHOLDER_IMAGE,
     },
     flowerDescription: {
-      section: citySection,
+      section: flowerSection,
       label: "花の紹介文",
       kind: "body",
       value: `${cityName}の花を紹介します。制定年や由来などを管理画面から入力してください。`,
     },
     flowerLinkLabel: {
-      section: citySection,
+      section: flowerSection,
       label: "花のリンク表示名",
       kind: "text",
       value: `詳しく知る（${cityName}公式）`,
     },
     flowerUrl: {
-      section: citySection,
+      section: flowerSection,
       label: "花のリンク先（空欄で非表示）",
       kind: "optional-link",
       value: "",
     },
+    treeVisible: {
+      section: treeSection,
+      label: `${cityName}の木を表示する`,
+      kind: "toggle",
+      value: "true",
+    },
     treeTitle: {
-      section: citySection,
+      section: treeSection,
       label: "木の見出し",
       kind: "text",
       value: `${siteConfig.municipalityKind}の木`,
     },
     treeDescription: {
-      section: citySection,
+      section: treeSection,
       label: "木の紹介文",
       kind: "body",
       value: `${cityName}の木を紹介します。制定年や由来などを管理画面から入力してください。`,
     },
     treeLinkLabel: {
-      section: citySection,
+      section: treeSection,
       label: "木のリンク表示名",
       kind: "text",
       value: `詳しく知る（${cityName}公式）`,
     },
     treeUrl: {
-      section: citySection,
+      section: treeSection,
       label: "木のリンク先（空欄で非表示）",
       kind: "optional-link",
       value: "",
@@ -612,11 +632,45 @@ export function isCitySectionVisible(
   return content.citySectionVisible !== "false";
 }
 
+/** トップページの「花」を表示するか。既定は表示 */
+export function isFlowerVisible(
+  content: Pick<HomepageContent, "flowerVisible">
+): boolean {
+  return content.flowerVisible !== "false";
+}
+
+/** トップページの「木」を表示するか。既定は表示 */
+export function isTreeVisible(
+  content: Pick<HomepageContent, "treeVisible">
+): boolean {
+  return content.treeVisible !== "false";
+}
+
+/** 議事録を「本会議のみ（定例会・臨時会）」モードで運用するか。既定は false */
+export function isPlenaryOnlyMinutes(
+  content: Pick<HomepageContent, "plenaryOnlyMinutes">
+): boolean {
+  return content.plenaryOnlyMinutes === "true";
+}
+
 export function homepageGuide(
   content: HomepageContent,
   kind: "bills" | "questions" | "topics" | "committees" | "politicians" | "budget",
   sessionSlug?: string
 ) {
+  if (kind === "committees" && isPlenaryOnlyMinutes(content)) {
+    return {
+      title:
+        content.committeesTitle === homepageDefaults.committeesTitle
+          ? "定例会・臨時会"
+          : content.committeesTitle,
+      description:
+        content.committeesDescription === homepageDefaults.committeesDescription
+          ? "定例会・臨時会でどんな議論があったかを分かりやすくまとめています"
+          : content.committeesDescription,
+      url: content.committeesUrl,
+    };
+  }
   return {
     title: content[`${kind}Title`],
     description: content[`${kind}Description`],
