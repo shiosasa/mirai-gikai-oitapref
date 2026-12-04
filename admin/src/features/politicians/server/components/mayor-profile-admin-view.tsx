@@ -37,6 +37,7 @@ export async function MayorProfileAdminView({
         sns_links: null,
         start_date: null,
         term_number: null,
+        faction: null,
         bio: null,
       };
   return (

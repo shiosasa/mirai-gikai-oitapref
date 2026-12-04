@@ -20,6 +20,7 @@ const fields = [
   { key: "birth_date", label: "生年月日", type: "text" },
   { key: "election_count", label: "当選回数", type: "number" },
   { key: "faction", label: "所属会派", type: "text" },
+  { key: "electoral_district", label: "選挙区", type: "text" },
   { key: "standing_committee", label: "常任委員会", type: "text" },
   { key: "special_committee", label: "特別委員会", type: "text" },
   { key: "image_url", label: "顔写真URL", type: "url" },

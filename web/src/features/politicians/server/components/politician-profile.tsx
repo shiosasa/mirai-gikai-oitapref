@@ -133,6 +133,11 @@ export async function PoliticianProfile({ id }: PoliticianProfileProps) {
               当選{politician.election_count ?? 1}回
               {politician.faction ? `・${politician.faction}` : "・無所属"}
             </p>
+            {politician.electoral_district?.trim() && (
+              <p className="mt-1 text-sm text-mirai-text-secondary">
+                選挙区：{politician.electoral_district.trim()}
+              </p>
+            )}
           </div>
         </div>
 

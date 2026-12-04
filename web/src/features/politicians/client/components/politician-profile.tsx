@@ -61,6 +61,14 @@ export function PoliticianProfile({ politician }: PoliticianProfileProps) {
               >
                 当選 {politician.election_count ?? 1} 期
               </Badge>
+              {politician.electoral_district?.trim() && (
+                <Badge
+                  variant="outline"
+                  className="border-mirai-border text-mirai-text-secondary font-medium"
+                >
+                  選挙区：{politician.electoral_district.trim()}
+                </Badge>
+              )}
             </div>
           </div>
         </div>

@@ -30,6 +30,7 @@ const mayor: MayorProfileRecord = {
   birth_date: "昭和40年1月1日",
   start_date: "2023-04-17",
   term_number: 1,
+  faction: null,
   image_url: "https://example.com/photo.jpg",
   official_url: "https://www.example.com/",
   homepage: null,
@@ -82,7 +83,11 @@ describe("MayorProfileForm", () => {
     expect(termInput.readOnly).toBe(false);
     fireEvent.change(startDateInput, { target: { value: "2023-04-29" } });
     fireEvent.change(termInput, { target: { value: "1" } });
+    fireEvent.change(screen.getByLabelText("所属会派"), {
+      target: { value: "テスト会派" },
+    });
     confirmPreview();
+    expect(screen.getByText("テスト会派")).toBeTruthy();
     fireEvent.click(
       screen.getByRole("button", { name: "人物を登録（就任は別途）" })
     );
@@ -90,6 +95,7 @@ describe("MayorProfileForm", () => {
     expect(calls[0].id).toBeUndefined();
     expect(calls[0].content.start_date).toBe("2023-04-29");
     expect(calls[0].content.term_number).toBe(1);
+    expect(calls[0].content.faction).toBe("テスト会派");
     expect(screen.getByRole("status").textContent).toContain("就任を登録");
   });
 

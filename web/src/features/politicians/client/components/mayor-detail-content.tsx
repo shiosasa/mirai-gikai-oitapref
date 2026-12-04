@@ -186,6 +186,12 @@ export function MayorDetailContent({
                     <dd>{mayor.term_number}期目</dd>
                   </div>
                 )}
+                {mayor.faction?.trim() && (
+                  <div className="flex flex-wrap gap-x-3">
+                    <dt className="font-semibold text-mirai-text">所属会派</dt>
+                    <dd>{mayor.faction.trim()}</dd>
+                  </div>
+                )}
               </dl>
             )}
 

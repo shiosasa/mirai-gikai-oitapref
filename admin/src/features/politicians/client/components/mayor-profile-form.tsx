@@ -26,6 +26,7 @@ const fields = [
   { key: "birth_date", label: "生年月日", type: "text" },
   { key: "start_date", label: "就任日", type: "date" },
   { key: "term_number", label: "期数", type: "number" },
+  { key: "faction", label: "所属会派", type: "text" },
   { key: "image_url", label: "顔写真URL", type: "url" },
   {
     key: "official_url",
@@ -304,6 +305,10 @@ export function MayorProfileForm({
                     ? "未設定"
                     : `${preview.term_number}期目`}
                 </dd>
+              </div>
+              <div>
+                <dt>所属会派</dt>
+                <dd>{preview.faction ?? "未設定"}</dd>
               </div>
             </dl>
             <p className="whitespace-pre-wrap">{preview.bio}</p>

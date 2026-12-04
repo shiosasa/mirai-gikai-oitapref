@@ -23,6 +23,7 @@ const mayor: MayorProfile = {
   sns_links: { x: "https://twitter.com/example_mayor" },
   start_date: "2023-04-23",
   term_number: 1,
+  faction: null,
   bio: "「ひとが真ん中。」を基本方針とし、「ひとを守る」「ひとを育む」「ひとを支える」「ひとを豊かに」「ひとを元気に」の5つをまちづくりの柱としています。",
 };
 
@@ -82,6 +83,31 @@ describe("MayorDetailContent", () => {
     );
     expect(html).toContain("退任時点の記録");
     expect(html).toContain("現在の内容と異なる場合があります");
+  });
+
+  it("shows faction only when entered and hides it when empty", () => {
+    const withFaction = renderToStaticMarkup(
+      <MayorDetailContent
+        mayor={{ ...mayor, faction: "県政クラブ" }}
+        proposals={proposals}
+        conferences={conferences}
+        localPreview={false}
+      />
+    );
+    expect(withFaction).toContain("所属会派");
+    expect(withFaction).toContain("県政クラブ");
+
+    for (const emptyFaction of [null, "", "   "]) {
+      const withoutFaction = renderToStaticMarkup(
+        <MayorDetailContent
+          mayor={{ ...mayor, faction: emptyFaction }}
+          proposals={proposals}
+          conferences={conferences}
+          localPreview={false}
+        />
+      );
+      expect(withoutFaction).not.toContain("所属会派");
+    }
   });
   afterEach(() => {
     vi.useRealTimers();

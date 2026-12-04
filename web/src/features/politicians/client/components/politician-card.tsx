@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
-import Image from "next/image";
 import { User } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import Image from "next/image";
+import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { Politician } from "@/features/politicians/shared/types/politician";
 
 interface PoliticianCardProps {
@@ -54,6 +54,14 @@ export function PoliticianCard({ politician }: PoliticianCardProps) {
             >
               {politician.election_count}期
             </Badge>
+            {politician.electoral_district?.trim() && (
+              <Badge
+                variant="outline"
+                className="text-xs border-mirai-border text-mirai-text-secondary font-normal"
+              >
+                {politician.electoral_district.trim()}
+              </Badge>
+            )}
           </div>
         </div>
       </CardHeader>
