@@ -200,4 +200,38 @@ describe("PoliticianManager", () => {
     );
     expect(screen.getByRole("status").textContent).toContain("保存しました");
   });
+
+  it("shows 現職に戻す only for non-current councillors and restores them", async () => {
+    const restored: string[] = [];
+    let refreshed = 0;
+    const retired = {
+      ...politician,
+      id: "00000000-0000-4000-8000-000000000002",
+      name: "元議員",
+      is_current: false,
+    };
+    render(
+      <PoliticianManager
+        politicians={[politician, retired]}
+        onSave={async () => ({})}
+        onRestoreIncumbent={async (id) => {
+          restored.push(id);
+          return {};
+        }}
+        onRefresh={() => {
+          refreshed++;
+        }}
+        scrollToForm={() => {}}
+      />
+    );
+    expect(
+      screen.queryByRole("button", { name: `${politician.name}を現職に戻す` })
+    ).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "元議員を現職に戻す" }));
+    await waitFor(() => expect(restored).toEqual([retired.id]));
+    expect(refreshed).toBe(1);
+    expect(screen.getByRole("status").textContent).toContain(
+      "元議員を現職に戻しました"
+    );
+  });
 });
