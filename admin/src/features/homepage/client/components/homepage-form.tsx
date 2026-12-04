@@ -1,14 +1,15 @@
 "use client";
 
+import { isBrandColor } from "@mirai-gikai/shared/homepage/brand-palette";
 import {
   type HomepageContent,
   type HomepageField,
   type HomepageRecord,
+  homepageDefaults,
   homepageFields,
   homepageKeys,
   parseHomepageContent,
 } from "@mirai-gikai/shared/homepage/content";
-import { isBrandColor } from "@mirai-gikai/shared/homepage/brand-palette";
 import { resolveCouncilActivityStatus } from "@mirai-gikai/shared/homepage/session-status";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
@@ -17,12 +18,12 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 import {
   homepageImageAccept,
   homepageImageLimit,
 } from "../../shared/utils/image-file";
 import { resolvePreviewUrl } from "../../shared/utils/resolve-preview-url";
-import { cn } from "@/lib/utils";
 
 const sections = [
   ...new Set(homepageKeys.map((key) => homepageFields[key].section)),
@@ -234,15 +235,23 @@ export function HomepageForm({
                       <div className="flex items-center gap-2">
                         <Checkbox
                           id={`home-${key}`}
-                          checked={form[key] !== "false"}
+                          checked={
+                            homepageDefaults[key] === "false"
+                              ? form[key] === "true"
+                              : form[key] !== "false"
+                          }
                           onCheckedChange={(checked) =>
                             change(key, checked === true ? "true" : "false")
                           }
                         />
                         <span className="text-sm">
-                          {form[key] !== "false"
-                            ? "表示する"
-                            : "表示しない（トップページから消えます）"}
+                          {homepageDefaults[key] === "false"
+                            ? form[key] === "true"
+                              ? "有効"
+                              : "無効"
+                            : form[key] !== "false"
+                              ? "表示する"
+                              : "表示しない（トップページから消えます）"}
                         </span>
                       </div>
                     ) : field.kind === "optional-date" ? (
@@ -413,7 +422,13 @@ export function HomepageForm({
                                 "なし（表示しません）"
                               )
                             ) : field.kind === "toggle" ? (
-                              preview[key] === "false" ? (
+                              homepageDefaults[key] === "false" ? (
+                                preview[key] === "true" ? (
+                                  "有効"
+                                ) : (
+                                  "無効"
+                                )
+                              ) : preview[key] === "false" ? (
                                 "表示しない"
                               ) : (
                                 "表示する"

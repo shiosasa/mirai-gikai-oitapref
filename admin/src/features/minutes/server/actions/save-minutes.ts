@@ -9,6 +9,14 @@ import {
   sessionInput,
 } from "@/features/content-management/shared/utils/content-input";
 import {
+  getHomepageForAdmin,
+  saveHomepageForAdmin,
+} from "@/features/homepage/server/repositories/homepage-repository";
+import {
+  invalidateWebCache,
+  WEB_CACHE_TAGS,
+} from "@/lib/utils/cache-invalidation";
+import {
   saveMeetingRecord,
   saveProposalRecord,
   saveSessionRecord,
@@ -42,4 +50,19 @@ export async function saveProposal(id: number, input: unknown) {
   await requireAdmin();
   await saveProposalRecord(numericId.parse(id), proposalInput.parse(input));
   revalidatePath("/mayor-proposals", "layout");
+}
+
+export async function saveMinutesMode(plenaryOnly: boolean) {
+  await requireAdmin();
+  const current = await getHomepageForAdmin();
+  await saveHomepageForAdmin(
+    {
+      ...current.content,
+      plenaryOnlyMinutes: plenaryOnly ? "true" : "false",
+    },
+    current.revision
+  );
+  revalidatePath("/minutes", "layout");
+  revalidatePath("/homepage");
+  await invalidateWebCache([WEB_CACHE_TAGS.HOMEPAGE]);
 }
