@@ -21,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: `${siteTitle} Admin`,
     description: `${siteTitle}の管理者向けダッシュボード`,
-    icons: { icon: "/icons/pwa/icon_default.svg" },
+    icons: { icon: "/icons/pwa/icon_default.png" },
   };
 }
 

@@ -23,7 +23,7 @@ type Field = {
 export const HOMEPAGE_PLACEHOLDER_IMAGE = "/img/placeholder-photo.png";
 
 /** サイトのシンボル（ヘッダー・フッター・お知らせ見出しに表示）の既定画像 */
-export const DEFAULT_SITE_SYMBOL = "/illustrations/site-symbol.svg";
+export const DEFAULT_SITE_SYMBOL = "/illustrations/site-symbol.png";
 
 const APPEARANCE_SECTION = "サイト全体の見た目";
 const OPERATION_SECTION = "サイト運営・外部リンク";
