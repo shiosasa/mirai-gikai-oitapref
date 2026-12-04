@@ -6,13 +6,22 @@ import { getAllMeetingsAndCommittees } from "@/features/committee-minutes/server
 import { PlenaryMeetingSection } from "@/features/committee-minutes/shared/components/plenary-meeting-section";
 
 type Props = {
-  searchParams?: Promise<{ type?: string }>;
+  searchParams?: Promise<{ type?: string; meetingId?: string }>;
 };
 
 export async function generateMetadata({
   searchParams,
 }: Props): Promise<Metadata> {
   const params = await searchParams;
+  if (params?.meetingId) {
+    const { plenaryMeetings } = await getAllMeetingsAndCommittees();
+    const matched = plenaryMeetings.find(
+      (meeting) => String(meeting.id) === params.meetingId
+    );
+    if (matched) {
+      return { title: matched.title };
+    }
+  }
   const type = params?.type;
   return {
     title: isPlenaryMeetingType(type) ? type : "本会議",
@@ -24,13 +33,21 @@ export default async function PlenaryPage({ searchParams }: Props) {
     getAllMeetingsAndCommittees(),
     searchParams,
   ]);
+  const meetingId = params?.meetingId;
   const selectedType = isPlenaryMeetingType(params?.type)
     ? params?.type
     : undefined;
-  const filteredMeetings = selectedType
-    ? plenaryMeetings.filter((meeting) => meeting.meetingType === selectedType)
-    : plenaryMeetings;
-  const heading = selectedType ?? "本会議";
+  const filteredMeetings = meetingId
+    ? plenaryMeetings.filter((meeting) => String(meeting.id) === meetingId)
+    : selectedType
+      ? plenaryMeetings.filter(
+          (meeting) => meeting.meetingType === selectedType
+        )
+      : plenaryMeetings;
+  const heading =
+    meetingId && filteredMeetings[0]
+      ? filteredMeetings[0].title
+      : (selectedType ?? "本会議");
 
   if (filteredMeetings.length === 0) {
     return (
