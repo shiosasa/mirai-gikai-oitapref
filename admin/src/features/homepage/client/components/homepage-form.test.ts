@@ -193,4 +193,13 @@ describe("homepage editor", () => {
     expect(saves[0].content.flowerVisible).toBe("true");
     expect(saves[0].content.treeVisible).toBe("false");
   });
+  it("toggles politiciansVisible off and saves it", async () => {
+    const { saves } = setup();
+    const toggle = screen.getByLabelText(/議員紹介」を表示する$/);
+    fireEvent.click(toggle);
+    preview();
+    confirmAndSave();
+    await waitFor(() => expect(saves).toHaveLength(1));
+    expect(saves[0].content.politiciansVisible).toBe("false");
+  });
 });

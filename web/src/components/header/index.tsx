@@ -1,6 +1,7 @@
 import {
   homepageDefaults,
   isPlenaryOnlyMinutes,
+  isPoliticiansVisible,
 } from "@mirai-gikai/shared/homepage/content";
 import { siteConfig } from "@/config/site.config";
 import { getDifficultyLevel } from "@/features/bill-difficulty/server/loaders/get-difficulty-level";
@@ -26,6 +27,7 @@ export async function Header() {
     showTopics: articles.length > 0,
     showCommittees:
       hasMeetings || content.committeesUrl !== homepageDefaults.committeesUrl,
+    showPoliticians: isPoliticiansVisible(content),
     committeesLabel: isPlenaryOnlyMinutes(content)
       ? "定例会・臨時会"
       : "本会議・委員会",

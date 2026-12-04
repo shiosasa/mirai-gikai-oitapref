@@ -7,6 +7,7 @@ export type BuildHeaderNavLinksOptions = {
   showQuestions: boolean;
   showTopics: boolean;
   showCommittees: boolean;
+  showPoliticians?: boolean;
   committeesLabel?: string;
   mayorLabel: string;
 };
@@ -19,6 +20,7 @@ export function buildHeaderNavLinks({
   showQuestions,
   showTopics,
   showCommittees,
+  showPoliticians = true,
   committeesLabel = "本会議・委員会",
   mayorLabel,
 }: BuildHeaderNavLinksOptions): HeaderNavLink[] {
@@ -34,7 +36,9 @@ export function buildHeaderNavLinks({
     links.push({ href: "/committees", label: committeesLabel });
   }
 
-  links.push({ href: "/politicians", label: `${mayorLabel}・議員紹介` });
+  if (showPoliticians) {
+    links.push({ href: "/politicians", label: `${mayorLabel}・議員紹介` });
+  }
 
   return links;
 }
