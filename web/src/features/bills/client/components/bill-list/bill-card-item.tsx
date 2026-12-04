@@ -1,5 +1,6 @@
 "use client";
 
+import { resolveTalkButtonLabel } from "@mirai-gikai/shared/config/interview-tone";
 import {
   AlertCircle,
   ChevronDown,
@@ -21,6 +22,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { siteConfig } from "@/config/site.config";
 import { NewPostBadge } from "@/features/new-posts/client/components/new-post-provider";
 import { formatDateJST } from "@/lib/utils/date";
 import type { BillWithContent } from "../../../shared/types";
@@ -30,7 +32,6 @@ import {
 } from "../../../shared/utils/parse-bill-content-entries";
 import { BillStatusBadge } from "./bill-status-badge";
 import { BillTag } from "./bill-tag";
-import { siteConfig } from "@/config/site.config";
 
 interface BillCardProps {
   bill: BillWithContent;
@@ -305,28 +306,37 @@ export function BillCard({ bill, onOpenAiModal }: BillCardProps) {
             <ChevronDown aria-hidden="true" className="size-4" />
           )}
         </Button>
-        {onOpenAiModal ? (
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => onOpenAiModal(bill)}
-            className="gap-1.5 bg-brand text-xs font-bold text-white hover:bg-brand/90"
-          >
-            <MessageSquareText aria-hidden="true" className="size-4" />
-            {siteConfig.interviewTone.talkButtonLabel}
-          </Button>
-        ) : (
-          <Button
-            asChild
-            size="sm"
-            className="gap-1.5 bg-brand text-xs font-bold text-white hover:bg-brand/90"
-          >
-            <Link href={`/bills/${bill.id}`}>
+        {(() => {
+          const hasInterview =
+            bill.has_interview_config ?? Boolean(onOpenAiModal);
+          const buttonLabel = resolveTalkButtonLabel(
+            hasInterview,
+            siteConfig.interviewTone
+          );
+
+          return onOpenAiModal ? (
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => onOpenAiModal(bill)}
+              className="gap-1.5 bg-brand text-xs font-bold text-white hover:bg-brand/90"
+            >
               <MessageSquareText aria-hidden="true" className="size-4" />
-              {siteConfig.interviewTone.talkButtonLabel}
-            </Link>
-          </Button>
-        )}
+              {buttonLabel}
+            </Button>
+          ) : (
+            <Button
+              asChild
+              size="sm"
+              className="gap-1.5 bg-brand text-xs font-bold text-white hover:bg-brand/90"
+            >
+              <Link href={`/bills/${bill.id}`}>
+                <MessageSquareText aria-hidden="true" className="size-4" />
+                {buttonLabel}
+              </Link>
+            </Button>
+          );
+        })()}
       </CardFooter>
     </Card>
   );
