@@ -56,7 +56,7 @@ function confirmPreview() {
 }
 
 describe("MayorProfileForm", () => {
-  it("registers a distinct non-current person without inventing appointment dates", async () => {
+  it("registers a distinct non-current person with optional appointment fields", async () => {
     const calls: MayorProfileInput[] = [];
     render(
       <MayorProfileForm
@@ -76,19 +76,43 @@ describe("MayorProfileForm", () => {
     fireEvent.change(screen.getByLabelText("氏名"), {
       target: { value: "後任の確認用人物" },
     });
-    expect(screen.getByLabelText<HTMLInputElement>("就任日").readOnly).toBe(
-      true
-    );
-    expect(screen.getByLabelText<HTMLInputElement>("期数").readOnly).toBe(true);
+    const startDateInput = screen.getByLabelText<HTMLInputElement>("就任日");
+    const termInput = screen.getByLabelText<HTMLInputElement>("期数");
+    expect(startDateInput.readOnly).toBe(false);
+    expect(termInput.readOnly).toBe(false);
+    fireEvent.change(startDateInput, { target: { value: "2023-04-29" } });
+    fireEvent.change(termInput, { target: { value: "1" } });
     confirmPreview();
     fireEvent.click(
       screen.getByRole("button", { name: "人物を登録（就任は別途）" })
     );
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0].id).toBeUndefined();
-    expect(calls[0].content.start_date).toBeNull();
-    expect(calls[0].content.term_number).toBeNull();
+    expect(calls[0].content.start_date).toBe("2023-04-29");
+    expect(calls[0].content.term_number).toBe(1);
     expect(screen.getByRole("status").textContent).toContain("就任を登録");
+  });
+
+  it("uploads a face photo and populates image_url", async () => {
+    render(
+      <MayorProfileForm
+        initial={mayor}
+        onSave={async (input) => ({ data: { id: 1, ...input.content } })}
+        onUpload={async () => ({
+          url: "https://example.com/uploaded-mayor.png",
+        })}
+      />
+    );
+    const fileInput = screen.getByLabelText<HTMLInputElement>(
+      "顔写真をアップロード"
+    );
+    const file = new File(["dummy"], "mayor.png", { type: "image/png" });
+    fireEvent.change(fileInput, { target: { files: [file] } });
+    await waitFor(() =>
+      expect(screen.getByLabelText<HTMLInputElement>("顔写真URL").value).toBe(
+        "https://example.com/uploaded-mayor.png"
+      )
+    );
   });
   it("loads all fields and previews public pillars without saving", () => {
     render(
