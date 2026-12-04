@@ -169,7 +169,17 @@ export function OfficeHistoryManager({
                 const selected = people.find(
                   (item) => `${item.role}:${item.id}` === event.target.value
                 );
-                setAction(selected?.isCurrent ? "retire" : "begin");
+                const hasActiveTerm =
+                  selected != null &&
+                  terms.some(
+                    (item) =>
+                      item.role === selected.role &&
+                      (selected.role === "mayor"
+                        ? String(item.mayor_id)
+                        : item.politician_id) === selected.id &&
+                      item.ended_on === null
+                  );
+                setAction(hasActiveTerm ? "retire" : "begin");
               }}
             >
               <option value="">選択してください</option>
@@ -200,7 +210,9 @@ export function OfficeHistoryManager({
                   </ul>
                 ) : (
                   <p>
-                    任期は未登録です。現職・歴代の一覧にはまだ掲載されません。
+                    {person.isCurrent
+                      ? "任期は未登録です。「就任・再就任」から在任中の任期を登録してください。"
+                      : "任期は未登録です。現職・歴代の一覧にはまだ掲載されません。"}
                   </p>
                 )}
               </section>
@@ -217,10 +229,10 @@ export function OfficeHistoryManager({
                 >
                   {Object.entries(actions)
                     .filter(([key]) =>
-                      person.isCurrent
+                      current
                         ? key !== "begin" &&
                           (key !== "confirm-start" ||
-                            current?.started_on === null)
+                            current.started_on === null)
                         : key === "begin"
                     )
                     .map(([key, label]) => (

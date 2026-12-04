@@ -24,6 +24,9 @@ const mayor: MayorProfile = {
   start_date: "2023-04-23",
   term_number: 1,
   faction: null,
+  policy_motto: null,
+  policy_heading: null,
+  policy_pillars: null,
   bio: "「ひとが真ん中。」を基本方針とし、「ひとを守る」「ひとを育む」「ひとを支える」「ひとを豊かに」「ひとを元気に」の5つをまちづくりの柱としています。",
 };
 
@@ -108,6 +111,26 @@ describe("MayorDetailContent", () => {
       );
       expect(withoutFaction).not.toContain("所属会派");
     }
+  });
+
+  it("shows explicit policy motto, heading, and pillars on the detail page when entered", () => {
+    const html = renderToStaticMarkup(
+      <MayorDetailContent
+        mayor={{
+          ...mayor,
+          policy_motto: "安心・元気・未来創造",
+          policy_heading: "重点施策",
+          policy_pillars: ["防災・福祉の充実", "地域経済の活性化"],
+        }}
+        proposals={proposals}
+        conferences={conferences}
+        localPreview={false}
+      />
+    );
+    expect(html).toContain("重点施策");
+    expect(html).toContain("基本方針「安心・元気・未来創造」");
+    expect(html).toContain("防災・福祉の充実");
+    expect(html).toContain("地域経済の活性化");
   });
   afterEach(() => {
     vi.useRealTimers();

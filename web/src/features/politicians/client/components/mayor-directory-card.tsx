@@ -110,7 +110,12 @@ export function MayorDirectoryCard({ mayor }: Props) {
             </p>
           </div>
         </div>
-        <MayorPolicyPillars bio={mayor?.bio ?? null} />
+        <MayorPolicyPillars
+          bio={mayor?.bio ?? null}
+          policy_motto={mayor?.policy_motto}
+          policy_heading={mayor?.policy_heading}
+          policy_pillars={mayor?.policy_pillars}
+        />
       </Link>
     </Card>
   );

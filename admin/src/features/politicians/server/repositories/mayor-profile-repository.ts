@@ -4,7 +4,7 @@ import { siteConfig } from "@/config/site.config";
 import type { MayorProfileInput } from "../../shared/utils/mayor-profile";
 
 const profileColumns =
-  "id,name,name_kana,birth_date,image_url,official_url,homepage,blog_url,sns_links,start_date,term_number,faction,bio";
+  "id,name,name_kana,birth_date,image_url,official_url,homepage,blog_url,sns_links,start_date,term_number,faction,policy_motto,policy_heading,policy_pillars,bio";
 const legacyProfileColumns =
   "id,name,name_kana,birth_date,image_url,official_url,start_date,term_number,bio";
 
@@ -51,6 +51,9 @@ export async function findMayorForAdmin(id: number) {
       blog_url: null,
       sns_links: null,
       faction: null,
+      policy_motto: null,
+      policy_heading: null,
+      policy_pillars: null,
     };
   }
   if (error)

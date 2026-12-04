@@ -31,6 +31,9 @@ const mayor: MayorProfileRecord = {
   start_date: "2023-04-17",
   term_number: 1,
   faction: null,
+  policy_motto: null,
+  policy_heading: null,
+  policy_pillars: null,
   image_url: "https://example.com/photo.jpg",
   official_url: "https://www.example.com/",
   homepage: null,
@@ -86,8 +89,24 @@ describe("MayorProfileForm", () => {
     fireEvent.change(screen.getByLabelText("所属会派"), {
       target: { value: "テスト会派" },
     });
+    fireEvent.change(screen.getByLabelText("基本方針"), {
+      target: { value: "安心・元気・未来創造" },
+    });
+    fireEvent.change(
+      screen.getByLabelText(
+        "施策・柱の見出し（空欄時は「まちづくりの○つの柱」）"
+      ),
+      { target: { value: "重点施策" } }
+    );
+    fireEvent.change(
+      screen.getByLabelText("施策・柱の項目（1行に1項目・件数自由）"),
+      { target: { value: "防災の強化\n子育て支援" } }
+    );
     confirmPreview();
     expect(screen.getByText("テスト会派")).toBeTruthy();
+    expect(screen.getByText("基本方針「安心・元気・未来創造」")).toBeTruthy();
+    expect(screen.getByText("防災の強化")).toBeTruthy();
+    expect(screen.getByText("子育て支援")).toBeTruthy();
     fireEvent.click(
       screen.getByRole("button", { name: "人物を登録（就任は別途）" })
     );
@@ -96,6 +115,12 @@ describe("MayorProfileForm", () => {
     expect(calls[0].content.start_date).toBe("2023-04-29");
     expect(calls[0].content.term_number).toBe(1);
     expect(calls[0].content.faction).toBe("テスト会派");
+    expect(calls[0].content.policy_motto).toBe("安心・元気・未来創造");
+    expect(calls[0].content.policy_heading).toBe("重点施策");
+    expect(calls[0].content.policy_pillars).toEqual([
+      "防災の強化",
+      "子育て支援",
+    ]);
     expect(screen.getByRole("status").textContent).toContain("就任を登録");
   });
 
@@ -167,7 +192,7 @@ describe("MayorProfileForm", () => {
         name: "変更を保存して公開",
       }).disabled
     ).toBe(false);
-    fireEvent.change(screen.getByLabelText("紹介文・経歴・基本方針"), {
+    fireEvent.change(screen.getByLabelText("紹介文・経歴"), {
       target: { value: "経歴だけです。" },
     });
     expect(
@@ -179,10 +204,10 @@ describe("MayorProfileForm", () => {
       }).disabled
     ).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "保存前に表示を確認" }));
-    expect(screen.getByText(/一覧カードには柱を表示しません/)).toBeTruthy();
+    expect(screen.getByText(/一覧カードには表示しません/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "変更を取り消す" }));
     expect(
-      screen.getByLabelText<HTMLTextAreaElement>("紹介文・経歴・基本方針").value
+      screen.getByLabelText<HTMLTextAreaElement>("紹介文・経歴").value
     ).toBe(mayor.bio);
   });
 
