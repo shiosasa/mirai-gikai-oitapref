@@ -44,26 +44,58 @@ const fields = [
 
 export function MayorProfileForm({
   initial,
+  isCurrent = true,
   onSave,
   onUpload,
+  onRestoreIncumbent,
+  onRefresh,
 }: {
   initial: MayorProfileRecord;
+  isCurrent?: boolean;
   onSave: (input: MayorProfileInput) => Promise<{
     data?: MayorProfileRecord;
     error?: string;
     warning?: string;
   }>;
   onUpload?: (input: FormData) => Promise<{ url?: string; error?: string }>;
+  onRestoreIncumbent?: (
+    id: number
+  ) => Promise<{ error?: string; warning?: string }>;
+  onRefresh?: () => void;
 }) {
   const [form, setForm] = useState(() => getMayorProfileFormValues(initial));
   const [saved, setSaved] = useState(initial);
+  const [currentStatus, setCurrentStatus] = useState(isCurrent);
   const [preview, setPreview] = useState<MayorProfileContent | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [restoring, setRestoring] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const policy = extractMayorPolicy(preview?.bio ?? null);
+
+  async function handleRestoreIncumbent() {
+    if (!saved.id || !onRestoreIncumbent) return;
+    setRestoring(true);
+    setError("");
+    setMessage("");
+    try {
+      const result = await onRestoreIncumbent(saved.id);
+      if (result.error) {
+        setError(result.error);
+        return;
+      }
+      setCurrentStatus(true);
+      setMessage("現職に戻しました。公開サイトの更新対象になりました。");
+      setError(result.warning ?? "");
+      onRefresh?.();
+    } catch {
+      setError("現職に戻せませんでした");
+    } finally {
+      setRestoring(false);
+    }
+  }
 
   function changeField(key: keyof typeof form, value: string) {
     setForm({ ...form, [key]: value });
@@ -164,7 +196,25 @@ export function MayorProfileForm({
     <form onSubmit={submit} className="space-y-5">
       {error && <p role="alert">{error}</p>}
       {message && <p role="status">{message}</p>}
-      <fieldset disabled={submitting || uploading} className="space-y-5">
+      {saved.id > 0 && !currentStatus && onRestoreIncumbent && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm">
+          <p>
+            現在「非現職」として登録されています。誤って退任扱いにした場合などは「現職に戻す」で公開状態に戻せます。
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={restoring || submitting}
+            onClick={handleRestoreIncumbent}
+          >
+            {restoring ? "更新中..." : "現職に戻す"}
+          </Button>
+        </div>
+      )}
+      <fieldset
+        disabled={submitting || uploading || restoring}
+        className="space-y-5"
+      >
         <div className="grid gap-4 md:grid-cols-2">
           {fields.map((field) => (
             <div className="space-y-2" key={field.key}>

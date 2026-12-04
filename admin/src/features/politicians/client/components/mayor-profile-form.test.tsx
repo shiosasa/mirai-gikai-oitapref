@@ -249,4 +249,26 @@ describe("MayorProfileForm", () => {
       screen.queryByRole("region", { name: "保存前の市長プロフィール" })
     ).toBeNull();
   });
+
+  it("restores a non-current mayor to incumbent when clicking 現職に戻す", async () => {
+    const restored: number[] = [];
+    render(
+      <MayorProfileForm
+        initial={mayor}
+        isCurrent={false}
+        onSave={async () => ({})}
+        onRestoreIncumbent={async (id) => {
+          restored.push(id);
+          return {};
+        }}
+      />
+    );
+    const button = screen.getByRole("button", { name: "現職に戻す" });
+    fireEvent.click(button);
+    await waitFor(() => expect(restored).toEqual([1]));
+    expect(screen.getByRole("status").textContent).toContain(
+      "現職に戻しました"
+    );
+    expect(screen.queryByRole("button", { name: "現職に戻す" })).toBeNull();
+  });
 });
