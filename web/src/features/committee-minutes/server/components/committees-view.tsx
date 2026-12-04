@@ -4,6 +4,10 @@ import Link from "next/link";
 import { PhotoBackground } from "@/components/layouts/photo-background";
 import { siteConfig } from "@/config/site.config";
 import { NewPostBadge } from "@/features/new-posts/client/components/new-post-provider";
+import {
+  buildPlenaryCards,
+  type PlenaryCardItem,
+} from "../../shared/utils/build-committees-cards";
 import { buildCommitteesIntro } from "../../shared/utils/build-committees-intro";
 import type { MeetingArchive } from "../repositories/meeting-repository";
 
@@ -14,35 +18,28 @@ type Props = {
   plenaryOnly?: boolean;
 };
 
-function PlenaryEntryCard({
-  href,
-  label,
-  meetings,
-}: {
-  href: string;
-  label: string;
-  meetings: MeetingArchive[];
-}) {
+function PlenaryEntryCard({ card }: { card: PlenaryCardItem }) {
+  const badgeClass =
+    card.badgeVariant === "extraordinary"
+      ? "text-xs text-amber-800 bg-amber-100 rounded-full px-2 py-0.5 font-medium"
+      : "text-xs text-white bg-red-500 rounded-full px-2 py-0.5 font-medium";
+
   return (
-    <Link href={href}>
+    <Link href={card.href}>
       <div className="flex items-center justify-between gap-2 rounded-2xl border border-mirai-border bg-white p-6 hover:border-primary/50 hover:shadow-md transition-all duration-200 h-full">
         <div>
           <div className="text-xs text-mirai-text-muted mb-2">
-            <span className="text-xs text-white bg-red-500 rounded-full px-2 py-0.5 font-medium">
-              {label}
-            </span>
+            <span className={badgeClass}>{card.badge}</span>
           </div>
           <div className="font-bold text-mirai-text text-lg">
             <NewPostBadge
               contentType="meeting_sessions"
-              contentId={meetings.flatMap((meeting) =>
-                meeting.sessions.map((session) => session.id)
-              )}
+              contentId={card.sessionIds}
             />
-            {label}
+            {card.title}
           </div>
           <div className="mt-1 text-xs text-mirai-text-muted">
-            {meetings.length}件の開催記録
+            {card.sessionCount}件の開催記録
           </div>
         </div>
         <ChevronRight className="w-5 h-5 shrink-0 text-primary-accent" />
@@ -87,15 +84,16 @@ export function CommitteesView({
     plenaryOnly,
   });
 
-  const regularMeetings = plenaryMeetings.filter(
-    (m) => m.meetingType === "定例会"
-  );
-  const extraordinaryMeetings = plenaryMeetings.filter(
-    (m) => m.meetingType === "臨時会"
-  );
-  const legacyPlenaryMeetings = plenaryMeetings.filter(
-    (m) => m.meetingType === "本会議"
-  );
+  const plenaryCards = buildPlenaryCards({
+    plenaryMeetings: plenaryMeetings.map((meeting) => ({
+      id: meeting.id,
+      title: meeting.title,
+      meetingType: meeting.meetingType,
+      sessionCount: meeting.sessionCount,
+      sessionIds: meeting.sessions.map((session) => session.id),
+    })),
+    plenaryOnly,
+  });
 
   return (
     <div className="flex flex-col gap-10">
@@ -146,39 +144,9 @@ export function CommitteesView({
           </Link>
         )}
         {/* 本会議への入り口 */}
-        {plenaryOnly ? (
-          <>
-            {regularMeetings.length > 0 && (
-              <PlenaryEntryCard
-                href="/committees/plenary?type=定例会"
-                label="定例会"
-                meetings={regularMeetings}
-              />
-            )}
-            {extraordinaryMeetings.length > 0 && (
-              <PlenaryEntryCard
-                href="/committees/plenary?type=臨時会"
-                label="臨時会"
-                meetings={extraordinaryMeetings}
-              />
-            )}
-            {legacyPlenaryMeetings.length > 0 && (
-              <PlenaryEntryCard
-                href="/committees/plenary?type=本会議"
-                label="本会議"
-                meetings={legacyPlenaryMeetings}
-              />
-            )}
-          </>
-        ) : (
-          plenaryMeetings.length > 0 && (
-            <PlenaryEntryCard
-              href="/committees/plenary"
-              label="本会議"
-              meetings={plenaryMeetings}
-            />
-          )
-        )}
+        {plenaryCards.map((card) => (
+          <PlenaryEntryCard key={card.key} card={card} />
+        ))}
 
         {/* 各委員会への入り口（常任→特別の順） */}
         {sortedCommittees.map((meeting) => (
