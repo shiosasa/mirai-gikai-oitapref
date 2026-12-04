@@ -3,6 +3,12 @@ export type MayorPolicy = {
   pillars: string[];
 };
 
+export type ResolvedMayorPolicy = {
+  motto: string | null;
+  heading: string | null;
+  pillars: string[];
+};
+
 export function formatMayorPolicyHeading(pillarCount: number): string {
   return pillarCount > 0
     ? `まちづくりの${pillarCount}つの柱`
@@ -21,4 +27,37 @@ export function extractMayorPolicy(bio: string | null): MayorPolicy {
     : [];
 
   return { motto, pillars };
+}
+
+export function resolveMayorPolicy(input: {
+  bio: string | null;
+  policy_motto?: string | null;
+  policy_heading?: string | null;
+  policy_pillars?: string[] | null;
+}): ResolvedMayorPolicy {
+  const motto = input.policy_motto?.trim() || null;
+  const customHeading = input.policy_heading?.trim() || null;
+  const pillars = (input.policy_pillars ?? [])
+    .map((item) => item.trim())
+    .filter(Boolean);
+
+  if (motto !== null || customHeading !== null || pillars.length > 0) {
+    return {
+      motto,
+      heading:
+        customHeading ??
+        (pillars.length > 0 ? formatMayorPolicyHeading(pillars.length) : null),
+      pillars,
+    };
+  }
+
+  const extracted = extractMayorPolicy(input.bio);
+  return {
+    motto: extracted.motto,
+    heading:
+      extracted.pillars.length > 0
+        ? formatMayorPolicyHeading(extracted.pillars.length)
+        : null,
+    pillars: extracted.pillars,
+  };
 }

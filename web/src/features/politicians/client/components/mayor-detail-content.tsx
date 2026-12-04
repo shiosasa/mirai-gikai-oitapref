@@ -30,6 +30,7 @@ import {
   type PoliticianLinkPlatform,
 } from "../../shared/utils/politician-links";
 import { MayorConferenceArchive } from "./mayor-conference-archive";
+import { MayorPolicyPillars } from "./mayor-policy-pillars";
 
 type Props = {
   mayor: MayorProfile | null;
@@ -199,6 +200,16 @@ export function MayorDetailContent({
               <p className="mt-5 whitespace-pre-line text-sm leading-7 text-mirai-text">
                 {mayor.bio}
               </p>
+            )}
+
+            {(mayor?.policy_motto?.trim() ||
+              (mayor?.policy_pillars?.length ?? 0) > 0) && (
+              <MayorPolicyPillars
+                bio={mayor?.bio ?? null}
+                policy_motto={mayor?.policy_motto}
+                policy_heading={mayor?.policy_heading}
+                policy_pillars={mayor?.policy_pillars}
+              />
             )}
 
             {officialUrl ? (

@@ -172,4 +172,50 @@ describe("OfficeHistoryManager", () => {
     );
     expect(screen.getByRole("status")).toBeTruthy();
   });
+
+  it("allows registering an initial term via begin when isCurrent is true but no active term exists", async () => {
+    const calls: OfficeChangeInput[] = [];
+    render(
+      <OfficeHistoryManager
+        people={[
+          { id: "1", role: "mayor", name: "任期未登録の知事", isCurrent: true },
+        ]}
+        terms={[]}
+        onSave={async (input) => {
+          calls.push(input);
+          return { data: { id: 1 } };
+        }}
+        onRefresh={() => {}}
+      />
+    );
+    fireEvent.change(screen.getByLabelText("対象の人物"), {
+      target: { value: "mayor:1" },
+    });
+    expect(screen.getByLabelText<HTMLSelectElement>("操作").value).toBe(
+      "begin"
+    );
+    fireEvent.change(screen.getByLabelText("新しい任期の就任日"), {
+      target: { value: "2023-04-28" },
+    });
+    fireEvent.change(screen.getByLabelText("通算の期数（再就任を含む）"), {
+      target: { value: "1" },
+    });
+    fireEvent.change(screen.getByLabelText("就退任を確認した公式出典URL"), {
+      target: { value: "https://example.com/mayor" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "任期の変更を確認" }));
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(
+      screen.getByRole("button", { name: "任期の変更を保存して公開" })
+    );
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0]).toMatchObject({
+      role: "mayor",
+      personId: "1",
+      action: "begin",
+      expectedTerm: null,
+      startedOn: "2023-04-28",
+      termNumber: 1,
+    });
+  });
 });
