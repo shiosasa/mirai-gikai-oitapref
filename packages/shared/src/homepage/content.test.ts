@@ -11,6 +11,7 @@ import {
   isFlowerVisible,
   isHomepageUrl,
   isPlenaryOnlyMinutes,
+  isPoliticiansVisible,
   isTreeVisible,
   parseHomepageContent,
   parseHomepageRevision,
@@ -19,7 +20,7 @@ import {
 describe("homepage content", () => {
   it("accepts every existing field and preserves the initial content", () => {
     expect(parseHomepageContent(homepageDefaults)).toEqual(homepageDefaults);
-    expect(homepageKeys).toHaveLength(69);
+    expect(homepageKeys).toHaveLength(70);
   });
   it("derives default texts from siteConfig without municipality literals", () => {
     expect(homepageDefaults.heroBadge).toContain(siteConfig.cityName);
@@ -213,6 +214,29 @@ describe("homepage content", () => {
       parseHomepageContent({ ...homepageDefaults, plenaryOnlyMinutes: "" })
         .plenaryOnlyMinutes
     ).toBe("false");
+  });
+  it("首長・議員紹介の表示・非表示（politiciansVisible）を切り替えられる", () => {
+    expect(homepageDefaults.politiciansVisible).toBe("true");
+    expect(isPoliticiansVisible(homepageDefaults)).toBe(true);
+
+    const hidden = parseHomepageContent({
+      ...homepageDefaults,
+      politiciansVisible: "false",
+    });
+    expect(hidden.politiciansVisible).toBe("false");
+    expect(isPoliticiansVisible(hidden)).toBe(false);
+
+    // 空欄や古いデータ（項目なし）は「表示」のまま
+    expect(
+      parseHomepageContent({ ...homepageDefaults, politiciansVisible: "" })
+        .politiciansVisible
+    ).toBe("true");
+    const { politiciansVisible: _removed, ...old } = homepageDefaults;
+    expect(isPoliticiansVisible(parseHomepageContent(old))).toBe(true);
+
+    expect(() =>
+      parseHomepageContent({ ...homepageDefaults, politiciansVisible: "no" })
+    ).toThrow();
   });
   it("アイコン・共有画像・運営者・議会URLの既定値があり、リンクは空欄にできる", () => {
     expect(homepageDefaults.siteIcon).toBeTruthy();

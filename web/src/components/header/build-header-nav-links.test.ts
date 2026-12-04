@@ -49,4 +49,20 @@ describe("buildHeaderNavLinks", () => {
       { href: "/politicians", label: "町長・議員紹介" },
     ]);
   });
+
+  it("omits politicians link when showPoliticians is false", () => {
+    expect(
+      buildHeaderNavLinks({
+        showQuestions: true,
+        showTopics: false,
+        showCommittees: true,
+        showPoliticians: false,
+        mayorLabel: "知事",
+      })
+    ).toEqual([
+      { href: "/", label: "トップページ" },
+      { href: "/general-questions", label: "一般質問" },
+      { href: "/committees", label: "本会議・委員会" },
+    ]);
+  });
 });
