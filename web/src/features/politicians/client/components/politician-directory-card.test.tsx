@@ -12,6 +12,7 @@ const politician: Politician = {
   birth_date: "1975年11月1日",
   election_count: 2,
   faction: "市民クラブ",
+  electoral_district: null,
   standing_committee: null,
   special_committee: null,
   address: null,
@@ -69,5 +70,23 @@ describe("PoliticianDirectoryCard", () => {
     expect(html).toContain("HP");
     expect(html).toContain("ブログ");
     expect(html).toContain("SNS");
+  });
+
+  it("shows electoral district only when entered and hides it when empty", () => {
+    const withDistrict = renderToStaticMarkup(
+      <PoliticianDirectoryCard
+        politician={{ ...politician, electoral_district: "大分市" }}
+      />
+    );
+    expect(withDistrict).toContain("選挙区：大分市");
+
+    for (const emptyDistrict of [null, "", "   "]) {
+      const withoutDistrict = renderToStaticMarkup(
+        <PoliticianDirectoryCard
+          politician={{ ...politician, electoral_district: emptyDistrict }}
+        />
+      );
+      expect(withoutDistrict).not.toContain("選挙区：");
+    }
   });
 });

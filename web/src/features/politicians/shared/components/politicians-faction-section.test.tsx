@@ -17,6 +17,7 @@ const politician: Politician = {
   birth_date: null,
   election_count: 1,
   faction: " 地域政党サンプル。 ",
+  electoral_district: null,
   standing_committee: null,
   special_committee: null,
   address: null,

@@ -16,6 +16,7 @@ const mayor: MayorProfile = {
   sns_links: null,
   start_date: null,
   term_number: null,
+  faction: null,
   bio: "「ひとが真ん中。」を基本方針とし、「ひとを守る」「ひとを育む」「ひとを支える」「ひとを豊かに」「ひとを元気に」の5つをまちづくりの柱としています。",
 };
 
@@ -98,5 +99,19 @@ describe("MayorDirectoryCard", () => {
     expect(
       Array.from(link?.querySelectorAll("li") ?? [], (item) => item.textContent)
     ).toEqual(["子育て", "防災", "産業"]);
+  });
+
+  it("shows faction only when entered and hides it when empty", () => {
+    const withFaction = renderToStaticMarkup(
+      <MayorDirectoryCard mayor={{ ...mayor, faction: "県政クラブ" }} />
+    );
+    expect(withFaction).toContain("所属会派：県政クラブ");
+
+    for (const emptyFaction of [null, "", "   "]) {
+      const withoutFaction = renderToStaticMarkup(
+        <MayorDirectoryCard mayor={{ ...mayor, faction: emptyFaction }} />
+      );
+      expect(withoutFaction).not.toContain("所属会派：");
+    }
   });
 });

@@ -44,6 +44,7 @@ const baseMayorFields = {
   blog_url: optionalUrl,
   start_date: z.union([dateInput, z.null()]),
   term_number: z.number().int().min(1).max(2147483647).nullable(),
+  faction: optionalText,
   bio: z
     .string()
     .max(100_000)
@@ -109,6 +110,7 @@ export type MayorProfileFormValues = {
   sns_line: string;
   start_date: string;
   term_number: string;
+  faction: string;
   bio: string;
 };
 
@@ -139,6 +141,7 @@ export function getMayorProfileFormValues(
     sns_line: readSnsLink(mayor.sns_links, "line"),
     start_date: mayor.start_date ?? "",
     term_number: mayor.term_number?.toString() ?? "",
+    faction: mayor.faction ?? "",
     bio: mayor.bio ?? "",
   };
 }

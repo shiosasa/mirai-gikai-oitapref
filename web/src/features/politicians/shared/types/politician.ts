@@ -7,6 +7,7 @@ export type Politician = {
   birth_date: string | null;
   election_count: number | null;
   faction: string | null;
+  electoral_district: string | null;
   standing_committee: string | null;
   special_committee: string | null;
   address: string | null;

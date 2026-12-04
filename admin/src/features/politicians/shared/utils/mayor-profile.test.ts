@@ -18,6 +18,7 @@ const mayor: MayorProfileRecord = {
   sns_links: { x: "https://twitter.com/shinya8484" },
   start_date: "2023-04-17",
   term_number: 1,
+  faction: "確認用会派",
   bio: "経歴です。\n基本方針です。",
 };
 
@@ -43,6 +44,7 @@ describe("mayor profile input", () => {
       birth_date: null,
       start_date: null,
       term_number: null,
+      faction: null,
       image_url: null,
       official_url: null,
       homepage: null,
@@ -59,6 +61,7 @@ describe("mayor profile input", () => {
       birth_date: null,
       start_date: null,
       term_number: null,
+      faction: null,
       image_url: null,
       official_url: null,
       homepage: null,

@@ -90,13 +90,21 @@ describe("PoliticianManager", () => {
     fireEvent.change(screen.getByLabelText("所属会派"), {
       target: { value: "新しい会派" },
     });
+    fireEvent.change(screen.getByLabelText("選挙区"), {
+      target: { value: "大分市" },
+    });
     confirmPreview();
     const preview = screen.getByRole("region", { name: "保存前の議員情報" });
     expect(within(preview).getByText("新しい会派")).toBeTruthy();
+    expect(within(preview).getByText("大分市")).toBeTruthy();
     expect(saved).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: "変更を保存して公開" }));
     await waitFor(() => expect(saved).toHaveLength(1));
-    expect(saved[0]).toEqual({ ...politician, faction: "新しい会派" });
+    expect(saved[0]).toEqual({
+      ...politician,
+      faction: "新しい会派",
+      electoral_district: "大分市",
+    });
     expect(refreshed).toBe(1);
     expect(screen.getByRole("status").textContent).toContain("保存しました");
   });

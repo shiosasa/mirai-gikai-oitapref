@@ -15,6 +15,7 @@ const politician: PoliticianProfileRecord = {
   birth_date: "昭和50年4月1日",
   election_count: 3,
   faction: "確認用会派",
+  electoral_district: "大分市",
   standing_committee: "文教常任委員会（委員長）",
   special_committee: "確認特別委員会",
   address: "公式の公開所在地",
