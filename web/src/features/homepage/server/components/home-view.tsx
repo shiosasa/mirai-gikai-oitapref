@@ -5,7 +5,6 @@ import {
   isPoliticiansVisible,
 } from "@mirai-gikai/shared/homepage/content";
 import { Container } from "@/components/layouts/container";
-import { BillsByTagSectionSkeleton } from "@/components/skeletons/bills-by-tag-section-skeleton";
 import { CouncilSessionSkeleton } from "@/components/skeletons/council-session-skeleton";
 import { FeaturedBillSectionSkeleton } from "@/components/skeletons/featured-bill-section-skeleton";
 import { About } from "@/components/top/about";
@@ -13,7 +12,6 @@ import { CityIntroduction } from "@/components/top/city-introduction";
 import { Hero } from "@/components/top/hero";
 import { TeamMirai } from "@/components/top/team-mirai";
 import { BillDisclaimer } from "@/features/bills/client/components/bill-detail/bill-disclaimer";
-import { BillsByTagSection } from "@/features/bills/server/components/bills-by-tag-section";
 import { FeaturedBillSection } from "@/features/bills/server/components/featured-bill-section";
 import { getPublishedArticles } from "@/features/bills/server/loaders/get-articles";
 import { getLatestSessionWithBills } from "@/features/bills/server/loaders/get-latest-session-with-bills";
@@ -33,7 +31,6 @@ import { getHomepageContent } from "../repositories/homepage-repository";
 
 export async function HomeView() {
   const content = await getHomepageContent();
-  let billsByTag: Awaited<ReturnType<typeof loadHomeData>>["billsByTag"] = [];
   let featuredBills: Awaited<ReturnType<typeof loadHomeData>>["featuredBills"] =
     [];
   let articles: Awaited<ReturnType<typeof getPublishedArticles>> = [];
@@ -52,7 +49,6 @@ export async function HomeView() {
     console.log("[DEBUG] Starting to load home data...");
     const homeData = await loadHomeData();
     console.log("[DEBUG] Home data loaded:", { hasData: !!homeData });
-    billsByTag = homeData.billsByTag || [];
     featuredBills = homeData.featuredBills || [];
   } catch (error) {
     console.error("[DEBUG] Failed to load home data:", error);
@@ -154,12 +150,14 @@ export async function HomeView() {
 
       {/* 議案バナー（議事録がなくても、公開した議案から入れる） */}
 
-      {(latestBillsSlug || content.billsUrl) && (
+      {(latestBillsSlug || content.billsUrl || featuredBills.length > 0) && (
         <Container className="pt-3">
           <HomeGuideBanner
             content={content}
             kind="bills"
-            sessionSlug={latestBillsSlug ?? undefined}
+            sessionSlug={
+              latestBillsSlug ?? (featuredBills.length > 0 ? "all" : undefined)
+            }
           />
         </Container>
       )}
@@ -200,24 +198,16 @@ export async function HomeView() {
         </Container>
       )}
 
-      {/* 議案一覧セクション */}
+      {/* 注目の議案セクション（TOPには注目の議案のみ表示） */}
 
-      {(loadError || featuredBills.length > 0 || billsByTag.length > 0) && (
+      {(loadError || featuredBills.length > 0) && (
         <Container>
           <div className="py-10">
             <main className="flex flex-col gap-16">
-              {/* 注目の議案セクション */}
               {loadError ? (
                 <FeaturedBillSectionSkeleton />
               ) : (
                 <FeaturedBillSection bills={featuredBills} />
-              )}
-
-              {/* タグ別議案一覧セクション */}
-              {loadError ? (
-                <BillsByTagSectionSkeleton />
-              ) : (
-                <BillsByTagSection billsByTag={billsByTag} />
               )}
             </main>
           </div>
