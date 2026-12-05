@@ -420,4 +420,68 @@ describe("linkSessionBills", () => {
       expect(result[0].billId).toBeNull();
     });
   });
+
+  describe("explicit billId fallback", () => {
+    it("preserves explicit billId for a published bill even when council session year is unset", () => {
+      const result = linkSessionBills(
+        [
+          {
+            number: "第68号議案",
+            name: "宿泊税条例の制定について",
+            description: null,
+            result: null,
+            billId: "bill-68",
+          },
+        ],
+        [
+          {
+            id: "bill-68",
+            name: "宿泊税条例の制定について",
+            bill_number: "第68号議案",
+            sessionName: null,
+            sessionStartDate: null,
+            sessionEndDate: null,
+          },
+        ],
+        "令和8年 第2回定例会",
+        "2026-06-11"
+      );
+      expect(result[0].billId).toBe("bill-68");
+    });
+
+    it("drops explicit billId when the bill is unpublished or from a different year", () => {
+      const result = linkSessionBills(
+        [
+          {
+            number: "第68号議案",
+            name: "非公開議案",
+            description: null,
+            result: null,
+            billId: "unpublished-bill",
+          },
+          {
+            number: "第69号議案",
+            name: "別年度議案",
+            description: null,
+            result: null,
+            billId: "bill-2025",
+          },
+        ],
+        [
+          {
+            id: "bill-2025",
+            name: "別年度議案",
+            bill_number: "令和7年 第69号議案",
+            sessionName: "令和7年第2回定例会",
+            sessionStartDate: "2025-06-11",
+            sessionEndDate: "2025-06-26",
+          },
+        ],
+        "令和8年 第2回定例会",
+        "2026-06-11"
+      );
+      expect(result[0].billId).toBeNull();
+      expect(result[1].billId).toBeNull();
+    });
+  });
 });
