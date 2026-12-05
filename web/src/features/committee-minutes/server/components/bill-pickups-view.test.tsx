@@ -15,7 +15,9 @@ describe("BillPickupsView", () => {
   });
 
   it("links back to /bills in detail mode by default", () => {
-    const html = renderToStaticMarkup(<BillPickupsView items={[]} detailMode />);
+    const html = renderToStaticMarkup(
+      <BillPickupsView items={[]} detailMode />
+    );
     expect(html).toContain('href="/bills"');
     expect(html).toContain("議案一覧へ戻る");
   });
