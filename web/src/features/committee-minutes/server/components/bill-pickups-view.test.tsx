@@ -10,5 +10,13 @@ describe("BillPickupsView", () => {
     expect(html).toContain("議案一覧");
     expect(html).toContain(encodeURIComponent(DEFAULT_PHOTO_URL));
     expect(html).toContain("from-brand-light to-brand-accent");
+    expect(html).toContain('href="/"');
+    expect(html).toContain("トップページへ戻る");
+  });
+
+  it("links back to /bills in detail mode by default", () => {
+    const html = renderToStaticMarkup(<BillPickupsView items={[]} detailMode />);
+    expect(html).toContain('href="/bills"');
+    expect(html).toContain("議案一覧へ戻る");
   });
 });

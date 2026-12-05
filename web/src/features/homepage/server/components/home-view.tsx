@@ -150,12 +150,14 @@ export async function HomeView() {
 
       {/* 議案バナー（議事録がなくても、公開した議案から入れる） */}
 
-      {(latestBillsSlug || content.billsUrl) && (
+      {(latestBillsSlug || content.billsUrl || featuredBills.length > 0) && (
         <Container className="pt-3">
           <HomeGuideBanner
             content={content}
             kind="bills"
-            sessionSlug={latestBillsSlug ?? undefined}
+            sessionSlug={
+              latestBillsSlug ?? (featuredBills.length > 0 ? "all" : undefined)
+            }
           />
         </Container>
       )}
