@@ -123,26 +123,6 @@ export function CommitteesView({
         </p>
       )}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {billPickupCount > 0 && (
-          <Link href="/committees/bill-pickups">
-            <div className="flex h-full items-center justify-between gap-2 rounded-2xl border border-mirai-border bg-white p-6 transition-all duration-200 hover:border-primary/50 hover:shadow-md">
-              <div>
-                <div className="mb-2 text-xs text-mirai-text-muted">
-                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
-                    議案一覧
-                  </span>
-                </div>
-                <div className="text-lg font-bold text-mirai-text">
-                  議案ピックアップ
-                </div>
-                <div className="mt-1 text-xs text-mirai-text-muted">
-                  {billPickupCount}件の議案
-                </div>
-              </div>
-              <ChevronRight className="w-5 h-5 shrink-0 text-primary-accent" />
-            </div>
-          </Link>
-        )}
         {/* 本会議への入り口 */}
         {plenaryCards.map((card) => (
           <PlenaryEntryCard key={card.key} card={card} />
