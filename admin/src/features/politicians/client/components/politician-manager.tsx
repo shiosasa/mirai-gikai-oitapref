@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -39,6 +40,7 @@ const fields = [
 export function PoliticianManager({
   politicians,
   onSave,
+  onUpload,
   onRestoreIncumbent,
   onRefresh,
   scrollToForm,
@@ -47,6 +49,7 @@ export function PoliticianManager({
   onSave: (
     input: PoliticianProfileInput
   ) => Promise<{ data?: { id: string }; error?: string; warning?: string }>;
+  onUpload?: (input: FormData) => Promise<{ url?: string; error?: string }>;
   onRestoreIncumbent?: (
     id: string
   ) => Promise<{ error?: string; warning?: string }>;
@@ -58,9 +61,38 @@ export function PoliticianManager({
   const [preview, setPreview] = useState<PoliticianProfileInput | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [restoringId, setRestoringId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+
+  async function handleImageUpload(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || !onUpload) return;
+    setUploading(true);
+    setError("");
+    setMessage("");
+    try {
+      const formData = new FormData();
+      formData.append("image", file);
+      const result = await onUpload(formData);
+      if (result.error || !result.url) {
+        setError(result.error ?? "顔写真をアップロードできませんでした");
+        return;
+      }
+      setForm((current) => ({ ...current, image_url: result.url ?? "" }));
+      setPreview(null);
+      setConfirmed(false);
+      setMessage(
+        "顔写真をアップロードしました。プレビューを確認して保存してください。"
+      );
+    } catch {
+      setError("顔写真をアップロードできませんでした");
+    } finally {
+      setUploading(false);
+    }
+  }
 
   async function handleRestoreIncumbent(politician: PoliticianProfileRecord) {
     if (!onRestoreIncumbent) return;
@@ -175,7 +207,7 @@ export function PoliticianManager({
         {error && <p role="alert">{error}</p>}
         {message && <p role="status">{message}</p>}
         <form onSubmit={handleSubmit}>
-          <fieldset disabled={isSubmitting} className="space-y-5">
+          <fieldset disabled={isSubmitting || uploading} className="space-y-5">
             <div className="grid gap-4 md:grid-cols-2">
               {fields.map((field) => (
                 <div key={field.key} className="space-y-2">
@@ -196,6 +228,24 @@ export function PoliticianManager({
                       setMessage("");
                     }}
                   />
+                  {field.key === "image_url" && onUpload && (
+                    <div className="space-y-1">
+                      <Label
+                        htmlFor="politician-image-upload"
+                        className="text-xs text-muted-foreground"
+                      >
+                        顔写真ファイルをアップロード（PNG・JPEG・GIF・WebP /
+                        5MB以下）
+                      </Label>
+                      <Input
+                        id="politician-image-upload"
+                        type="file"
+                        accept="image/png,image/jpeg,image/gif,image/webp"
+                        aria-label="顔写真をアップロード"
+                        onChange={handleImageUpload}
+                      />
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
@@ -207,7 +257,19 @@ export function PoliticianManager({
                 aria-label="保存前の議員情報"
                 className="space-y-3 rounded-lg border p-4"
               >
-                <h3 className="font-semibold">{preview.name}</h3>
+                <div className="flex items-center gap-4">
+                  {preview.image_url && (
+                    <Image
+                      src={preview.image_url}
+                      alt="顔写真プレビュー"
+                      width={64}
+                      height={64}
+                      unoptimized
+                      className="size-16 rounded-full object-cover"
+                    />
+                  )}
+                  <h3 className="font-semibold">{preview.name}</h3>
+                </div>
                 <dl className="space-y-2 text-sm">
                   {fields.map((field) => {
                     const displayValue = field.key.startsWith("sns_")
