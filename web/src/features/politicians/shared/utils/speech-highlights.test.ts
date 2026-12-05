@@ -86,6 +86,38 @@ describe("speech highlight samples", () => {
       });
     });
 
+    it("treats 定例会 and 臨時会 meeting_type as 本会議", () => {
+      const result = buildPublishedSpeechHighlights([
+        {
+          ...row,
+          id: "teireikai",
+          meeting_sessions: {
+            ...row.meeting_sessions,
+            meetings: {
+              ...row.meeting_sessions.meetings,
+              meeting_type: "定例会",
+            },
+          },
+        },
+        {
+          ...row,
+          id: "rinjikai",
+          meeting_sessions: {
+            ...row.meeting_sessions,
+            meetings: {
+              ...row.meeting_sessions.meetings,
+              meeting_type: "臨時会",
+            },
+          },
+        },
+      ]);
+      expect(result.invalidSources).toEqual([]);
+      expect(result.highlights.map((item) => item.meetingType)).toEqual([
+        "本会議",
+        "本会議",
+      ]);
+    });
+
     it("reports missing, changed, ambiguous or mismatched sources without showing them", () => {
       const result = buildPublishedSpeechHighlights([
         row,
