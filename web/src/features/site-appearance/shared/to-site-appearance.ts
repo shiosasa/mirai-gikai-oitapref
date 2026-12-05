@@ -12,6 +12,7 @@ export function toSiteAppearance(content: HomepageContent): SiteAppearance {
     brandColor: content.brandColor,
     iconUrl: content.siteIcon,
     ogpImageUrl: content.ogpImage,
+    pageHeaderImageUrl: content.pageHeaderImage,
     operatorName: content.operatorName,
     operatorContactUrl: content.operatorContactUrl,
     councilBaseUrl: content.councilBaseUrl,

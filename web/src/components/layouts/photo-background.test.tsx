@@ -1,5 +1,8 @@
+import { homepageDefaults } from "@mirai-gikai/shared/homepage/content";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { SiteAppearanceProvider } from "@/features/site-appearance/client/components/site-appearance-provider";
+import { toSiteAppearance } from "@/features/site-appearance/shared/to-site-appearance";
 import {
   DEFAULT_PHOTO_URL,
   PhotoBackground,
@@ -77,5 +80,19 @@ describe("PhotoBackground", () => {
     );
     expect(html).toContain("(max-width: 639px) 100vw");
     expect(html).toContain("from-brand-light to-brand-accent");
+  });
+
+  it("uses pageHeaderImageUrl from SiteAppearanceProvider when imageUrl is omitted", () => {
+    const appearance = toSiteAppearance({
+      ...homepageDefaults,
+      pageHeaderImage: "https://example.com/custom-header.jpg",
+    });
+    const html = renderToStaticMarkup(
+      <SiteAppearanceProvider value={appearance}>
+        <PhotoBackground variant="contain" tone="pink" />
+      </SiteAppearanceProvider>
+    );
+    expect(html).toContain("https://example.com/custom-header.jpg");
+    expect(html).not.toContain(encodeURIComponent(DEFAULT_PHOTO_URL));
   });
 });
