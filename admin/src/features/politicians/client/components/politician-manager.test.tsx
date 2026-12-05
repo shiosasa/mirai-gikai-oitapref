@@ -242,4 +242,28 @@ describe("PoliticianManager", () => {
       "元議員を現職に戻しました"
     );
   });
+
+  it("uploads a face photo and populates image_url", async () => {
+    render(
+      <PoliticianManager
+        politicians={[politician]}
+        onSave={async () => ({})}
+        onUpload={async () => ({
+          url: "https://example.com/uploaded-councillor.jpg",
+        })}
+        onRefresh={() => {}}
+        scrollToForm={() => {}}
+      />
+    );
+    const file = new File(["png"], "councillor.png", { type: "image/png" });
+    fireEvent.change(screen.getByLabelText("顔写真をアップロード"), {
+      target: { files: [file] },
+    });
+    await waitFor(() =>
+      expect(screen.getByLabelText<HTMLInputElement>("顔写真URL").value).toBe(
+        "https://example.com/uploaded-councillor.jpg"
+      )
+    );
+    expect(screen.getByRole("status").textContent).toContain("アップロード");
+  });
 });
