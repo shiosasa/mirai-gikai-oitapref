@@ -95,4 +95,26 @@ describe("PhotoBackground", () => {
     expect(html).toContain("https://example.com/custom-header.jpg");
     expect(html).not.toContain(encodeURIComponent(DEFAULT_PHOTO_URL));
   });
+
+  it("prefers page-specific header image over the shared pageHeaderImageUrl", () => {
+    const appearance = toSiteAppearance({
+      ...homepageDefaults,
+      pageHeaderImage: "https://example.com/shared-header.jpg",
+      billsHeaderImage: "https://example.com/bills-header.jpg",
+    });
+    const billsHtml = renderToStaticMarkup(
+      <SiteAppearanceProvider value={appearance}>
+        <PhotoBackground page="bills" tone="pink" />
+      </SiteAppearanceProvider>
+    );
+    expect(billsHtml).toContain("https://example.com/bills-header.jpg");
+    expect(billsHtml).not.toContain("https://example.com/shared-header.jpg");
+
+    const topicsHtml = renderToStaticMarkup(
+      <SiteAppearanceProvider value={appearance}>
+        <PhotoBackground page="topics" variant="contain-strong" tone="pink" />
+      </SiteAppearanceProvider>
+    );
+    expect(topicsHtml).toContain("https://example.com/shared-header.jpg");
+  });
 });

@@ -18,6 +18,13 @@ export type PhotoVariant =
   | "banner"
   | "full";
 
+export type PhotoPage =
+  | "bills"
+  | "committees"
+  | "politicians"
+  | "mayor"
+  | "topics";
+
 export const DEFAULT_PHOTO_URL = "/img/placeholder-photo.png";
 
 function getFrameClassName(variant: PhotoVariant, tone: "white" | "pink") {
@@ -57,13 +64,33 @@ export function PhotoBackground({
   variant = "scenery",
   tone = "white",
   imageUrl,
+  page,
 }: {
   variant?: PhotoVariant;
   tone?: "white" | "pink";
   imageUrl?: string;
+  page?: PhotoPage;
 }) {
-  const { pageHeaderImageUrl } = useSiteAppearance();
-  const resolvedImageUrl = imageUrl || pageHeaderImageUrl || DEFAULT_PHOTO_URL;
+  const appearance = useSiteAppearance();
+  const pageImageMap: Record<PhotoPage, string> = {
+    bills: appearance.billsHeaderImageUrl,
+    committees: appearance.committeesHeaderImageUrl,
+    politicians: appearance.politiciansHeaderImageUrl,
+    mayor: appearance.mayorHeaderImageUrl,
+    topics: appearance.topicsHeaderImageUrl,
+  };
+  const pageSpecificUrl = page ? pageImageMap[page] : undefined;
+  const resolvedPageUrl =
+    pageSpecificUrl && pageSpecificUrl !== DEFAULT_PHOTO_URL
+      ? pageSpecificUrl
+      : undefined;
+  const resolvedCommonUrl =
+    appearance.pageHeaderImageUrl &&
+    appearance.pageHeaderImageUrl !== DEFAULT_PHOTO_URL
+      ? appearance.pageHeaderImageUrl
+      : undefined;
+  const resolvedImageUrl =
+    imageUrl || resolvedPageUrl || resolvedCommonUrl || DEFAULT_PHOTO_URL;
 
   return (
     <div

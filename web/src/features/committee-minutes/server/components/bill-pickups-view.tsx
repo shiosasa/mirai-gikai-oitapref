@@ -133,7 +133,7 @@ export function BillPickupsView({
       </Link>
 
       <header className="relative isolate overflow-hidden rounded-2xl px-6 py-6">
-        <PhotoBackground tone="pink" />
+        <PhotoBackground page="bills" tone="pink" />
         <p className="text-xs font-medium text-primary-accent">ピックアップ</p>
         <h1 className="mt-2 text-xl font-bold text-mirai-text sm:text-2xl">
           {detailMode ? "議案詳細" : "議案一覧"}
