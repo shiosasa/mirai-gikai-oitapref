@@ -149,14 +149,48 @@ export function addBillPickupUpdatedAt(
 /**
  * 更新日の新しい順に並べる（更新日が無いものは末尾、同日時は元の順を維持）
  */
+function toTimestamp(value: string | null | undefined): number {
+  const time = value ? Date.parse(value) : Number.NaN;
+  return Number.isNaN(time) ? Number.NEGATIVE_INFINITY : time;
+}
+
+function getLatestReferenceTime(item: BillPickupItem): number {
+  let latest = Number.NEGATIVE_INFINITY;
+  for (const ref of item.references) {
+    const time = toTimestamp(ref.date);
+    if (time > latest) {
+      latest = time;
+    }
+  }
+  return latest;
+}
+
+/**
+ * 議案ピックアップをDBの更新日時（updatedAt）の新しい順に並べる。
+ * 更新日時が未取得・不正な議案は末尾に回す。
+ */
 export function sortBillPickupItemsByUpdatedAt(
   items: BillPickupItem[]
 ): BillPickupItem[] {
-  const toTime = (value: string | null) => {
-    const time = value ? Date.parse(value) : Number.NaN;
-    return Number.isNaN(time) ? Number.NEGATIVE_INFINITY : time;
-  };
-  return [...items].sort((a, b) => toTime(b.updatedAt) - toTime(a.updatedAt));
+  return [...items].sort(
+    (a, b) => toTimestamp(b.updatedAt) - toTimestamp(a.updatedAt)
+  );
+}
+
+/**
+ * 議案ピックアップを関連会議日（定例会）の新しい順に並べる。
+ * 会議日が同じ・未取得の場合は updatedAt の新しい順で並べる。
+ */
+export function sortBillPickupItemsByLatestReferenceDate(
+  items: BillPickupItem[]
+): BillPickupItem[] {
+  return [...items].sort((a, b) => {
+    const refDiff = getLatestReferenceTime(b) - getLatestReferenceTime(a);
+    if (refDiff !== 0) {
+      return refDiff;
+    }
+    return toTimestamp(b.updatedAt) - toTimestamp(a.updatedAt);
+  });
 }
 
 export function addBillPickupStatuses(
