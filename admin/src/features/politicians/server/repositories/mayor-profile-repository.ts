@@ -4,7 +4,7 @@ import { siteConfig } from "@/config/site.config";
 import type { MayorProfileInput } from "../../shared/utils/mayor-profile";
 
 const profileColumns =
-  "id,name,name_kana,birth_date,image_url,official_url,homepage,blog_url,sns_links,start_date,term_number,bio";
+  "id,name,name_kana,birth_date,image_url,official_url,homepage,blog_url,sns_links,start_date,term_number,faction,policy_motto,policy_heading,policy_pillars,bio";
 const legacyProfileColumns =
   "id,name,name_kana,birth_date,image_url,official_url,start_date,term_number,bio";
 
@@ -50,6 +50,10 @@ export async function findMayorForAdmin(id: number) {
       homepage: null,
       blog_url: null,
       sns_links: null,
+      faction: null,
+      policy_motto: null,
+      policy_heading: null,
+      policy_pillars: null,
     };
   }
   if (error)
@@ -61,20 +65,7 @@ export async function findMayorForAdmin(id: number) {
 
 export async function saveMayorProfile(input: MayorProfileInput) {
   const supabase = createAdminClient();
-  const { start_date, term_number, ...content } = input.content;
-  if (input.id) {
-    const existing = await findMayorForAdmin(input.id);
-    if (
-      existing.start_date !== start_date ||
-      existing.term_number !== term_number
-    ) {
-      throw new Error("就任日・期数は「交代と任期履歴」で変更してください");
-    }
-  } else if (start_date !== null || term_number !== null) {
-    throw new Error(
-      "新規登録後に「交代と任期履歴」で就任日・期数を登録してください"
-    );
-  }
+  const content = input.content;
   const result = input.id
     ? await supabase
         .from("mayor_profile")

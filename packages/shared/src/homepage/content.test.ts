@@ -4,10 +4,15 @@ import { resolveCouncilActivityStatus } from "./session-status";
 import {
   createHomepageFields,
   homepageDefaults,
+  homepageFields,
   homepageGuide,
   homepageKeys,
   isCitySectionVisible,
+  isFlowerVisible,
   isHomepageUrl,
+  isPlenaryOnlyMinutes,
+  isPoliticiansVisible,
+  isTreeVisible,
   parseHomepageContent,
   parseHomepageRevision,
 } from "./content";
@@ -15,7 +20,7 @@ import {
 describe("homepage content", () => {
   it("accepts every existing field and preserves the initial content", () => {
     expect(parseHomepageContent(homepageDefaults)).toEqual(homepageDefaults);
-    expect(homepageKeys).toHaveLength(66);
+    expect(homepageKeys).toHaveLength(70);
   });
   it("derives default texts from siteConfig without municipality literals", () => {
     expect(homepageDefaults.heroBadge).toContain(siteConfig.cityName);
@@ -127,6 +132,112 @@ describe("homepage content", () => {
       parseHomepageContent({ ...homepageDefaults, citySectionVisible: "no" })
     ).toThrow();
   });
+  it("花と木は管理画面で別セクションになり、個別に表示・非表示を切り替えられる", () => {
+    expect(homepageFields.flowerTitle.section).not.toBe(
+      homepageFields.cityTitle.section
+    );
+    expect(homepageFields.treeTitle.section).not.toBe(
+      homepageFields.cityTitle.section
+    );
+    expect(homepageFields.flowerTitle.section).not.toBe(
+      homepageFields.treeTitle.section
+    );
+
+    expect(homepageDefaults.flowerVisible).toBe("true");
+    expect(homepageDefaults.treeVisible).toBe("true");
+    expect(isFlowerVisible(homepageDefaults)).toBe(true);
+    expect(isTreeVisible(homepageDefaults)).toBe(true);
+
+    const treeHidden = parseHomepageContent({
+      ...homepageDefaults,
+      treeVisible: "false",
+    });
+    expect(isFlowerVisible(treeHidden)).toBe(true);
+    expect(isTreeVisible(treeHidden)).toBe(false);
+
+    const flowerHidden = parseHomepageContent({
+      ...homepageDefaults,
+      flowerVisible: "false",
+    });
+    expect(isFlowerVisible(flowerHidden)).toBe(false);
+    expect(isTreeVisible(flowerHidden)).toBe(true);
+
+    // 空欄や古いデータ（項目なし）は「表示」のまま
+    expect(
+      parseHomepageContent({
+        ...homepageDefaults,
+        flowerVisible: "",
+        treeVisible: "",
+      }).treeVisible
+    ).toBe("true");
+    const { flowerVisible: _f, treeVisible: _t, ...old } = homepageDefaults;
+    const parsedOld = parseHomepageContent(old);
+    expect(isFlowerVisible(parsedOld)).toBe(true);
+    expect(isTreeVisible(parsedOld)).toBe(true);
+
+    expect(() =>
+      parseHomepageContent({ ...homepageDefaults, treeVisible: "no" })
+    ).toThrow();
+    expect(() =>
+      parseHomepageContent({ ...homepageDefaults, flowerVisible: "no" })
+    ).toThrow();
+  });
+  it("本会議のみモード（plenaryOnlyMinutes）の既定値と案内バナー切り替えを判定する", () => {
+    expect(homepageDefaults.plenaryOnlyMinutes).toBe("false");
+    expect(isPlenaryOnlyMinutes(homepageDefaults)).toBe(false);
+
+    const enabled = parseHomepageContent({
+      ...homepageDefaults,
+      plenaryOnlyMinutes: "true",
+    });
+    expect(isPlenaryOnlyMinutes(enabled)).toBe(true);
+
+    // 既定文言のままなら「定例会・臨時会」に切り替わる
+    const guide = homepageGuide(enabled, "committees");
+    expect(guide.title).toBe("定例会・臨時会");
+    expect(guide.description).toContain("定例会・臨時会");
+
+    // 管理画面で独自文言に変えている場合はそのまま使う
+    const customized = parseHomepageContent({
+      ...enabled,
+      committeesTitle: "カスタム議事録",
+      committeesDescription: "カスタム説明文",
+    });
+    const customGuide = homepageGuide(customized, "committees");
+    expect(customGuide.title).toBe("カスタム議事録");
+    expect(customGuide.description).toBe("カスタム説明文");
+
+    // 旧データ（項目なし）や空欄は false
+    const { plenaryOnlyMinutes: _p, ...old } = homepageDefaults;
+    expect(isPlenaryOnlyMinutes(parseHomepageContent(old))).toBe(false);
+    expect(
+      parseHomepageContent({ ...homepageDefaults, plenaryOnlyMinutes: "" })
+        .plenaryOnlyMinutes
+    ).toBe("false");
+  });
+  it("首長・議員紹介の表示・非表示（politiciansVisible）を切り替えられる", () => {
+    expect(homepageDefaults.politiciansVisible).toBe("true");
+    expect(isPoliticiansVisible(homepageDefaults)).toBe(true);
+
+    const hidden = parseHomepageContent({
+      ...homepageDefaults,
+      politiciansVisible: "false",
+    });
+    expect(hidden.politiciansVisible).toBe("false");
+    expect(isPoliticiansVisible(hidden)).toBe(false);
+
+    // 空欄や古いデータ（項目なし）は「表示」のまま
+    expect(
+      parseHomepageContent({ ...homepageDefaults, politiciansVisible: "" })
+        .politiciansVisible
+    ).toBe("true");
+    const { politiciansVisible: _removed, ...old } = homepageDefaults;
+    expect(isPoliticiansVisible(parseHomepageContent(old))).toBe(true);
+
+    expect(() =>
+      parseHomepageContent({ ...homepageDefaults, politiciansVisible: "no" })
+    ).toThrow();
+  });
   it("アイコン・共有画像・運営者・議会URLの既定値があり、リンクは空欄にできる", () => {
     expect(homepageDefaults.siteIcon).toBeTruthy();
     expect(homepageDefaults.ogpImage).toBeTruthy();
@@ -149,7 +260,7 @@ describe("homepage content", () => {
   });
   it("サイト名・シンボル・色の既定値があり、色は #RRGGBB だけ受け付ける", () => {
     expect(homepageDefaults.siteBrandName).toBeTruthy();
-    expect(homepageDefaults.siteSymbol).toBe("/illustrations/site-symbol.svg");
+    expect(homepageDefaults.siteSymbol).toBe("/illustrations/site-symbol.png");
     expect(
       parseHomepageContent({ ...homepageDefaults, brandColor: "#2266cc" })
         .brandColor

@@ -1,6 +1,6 @@
 "use client";
 
-import { extractMayorPolicy } from "@mirai-gikai/shared/politicians/mayor-policy";
+import { resolveMayorPolicy } from "@mirai-gikai/shared/politicians/mayor-policy";
 import Image from "next/image";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -23,6 +23,7 @@ const fields = [
   { key: "birth_date", label: "生年月日", type: "text" },
   { key: "start_date", label: "就任日", type: "date" },
   { key: "term_number", label: "期数", type: "number" },
+  { key: "faction", label: "所属会派", type: "text" },
   { key: "image_url", label: "顔写真URL", type: "url" },
   {
     key: "official_url",
@@ -41,29 +42,97 @@ const fields = [
 
 export function MayorProfileForm({
   initial,
+  isCurrent = true,
   onSave,
+  onUpload,
+  onRestoreIncumbent,
+  onRefresh,
 }: {
   initial: MayorProfileRecord;
+  isCurrent?: boolean;
   onSave: (input: MayorProfileInput) => Promise<{
     data?: MayorProfileRecord;
     error?: string;
     warning?: string;
   }>;
+  onUpload?: (input: FormData) => Promise<{ url?: string; error?: string }>;
+  onRestoreIncumbent?: (
+    id: number
+  ) => Promise<{ error?: string; warning?: string }>;
+  onRefresh?: () => void;
 }) {
   const [form, setForm] = useState(() => getMayorProfileFormValues(initial));
   const [saved, setSaved] = useState(initial);
+  const [currentStatus, setCurrentStatus] = useState(isCurrent);
   const [preview, setPreview] = useState<MayorProfileContent | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [restoring, setRestoring] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-  const policy = extractMayorPolicy(preview?.bio ?? null);
+  const policy = resolveMayorPolicy(
+    preview ?? {
+      bio: null,
+      policy_motto: null,
+      policy_heading: null,
+      policy_pillars: null,
+    }
+  );
+
+  async function handleRestoreIncumbent() {
+    if (!saved.id || !onRestoreIncumbent) return;
+    setRestoring(true);
+    setError("");
+    setMessage("");
+    try {
+      const result = await onRestoreIncumbent(saved.id);
+      if (result.error) {
+        setError(result.error);
+        return;
+      }
+      setCurrentStatus(true);
+      setMessage("現職に戻しました。公開サイトの更新対象になりました。");
+      setError(result.warning ?? "");
+      onRefresh?.();
+    } catch {
+      setError("現職に戻せませんでした");
+    } finally {
+      setRestoring(false);
+    }
+  }
 
   function changeField(key: keyof typeof form, value: string) {
     setForm({ ...form, [key]: value });
     setPreview(null);
     setConfirmed(false);
     setMessage("");
+  }
+
+  async function handleImageUpload(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || !onUpload) return;
+    setUploading(true);
+    setError("");
+    setMessage("");
+    try {
+      const formData = new FormData();
+      formData.append("image", file);
+      const result = await onUpload(formData);
+      if (result.error || !result.url) {
+        setError(result.error ?? "顔写真をアップロードできませんでした");
+        return;
+      }
+      changeField("image_url", result.url);
+      setMessage(
+        "顔写真をアップロードしました。プレビューを確認して保存してください。"
+      );
+    } catch {
+      setError("顔写真をアップロードできませんでした");
+    } finally {
+      setUploading(false);
+    }
   }
 
   function showPreview() {
@@ -132,7 +201,25 @@ export function MayorProfileForm({
     <form onSubmit={submit} className="space-y-5">
       {error && <p role="alert">{error}</p>}
       {message && <p role="status">{message}</p>}
-      <fieldset disabled={submitting} className="space-y-5">
+      {saved.id > 0 && !currentStatus && onRestoreIncumbent && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm">
+          <p>
+            現在「非現職」として登録されています。誤って退任扱いにした場合などは「現職に戻す」で公開状態に戻せます。
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={restoring || submitting}
+            onClick={handleRestoreIncumbent}
+          >
+            {restoring ? "更新中..." : "現職に戻す"}
+          </Button>
+        </div>
+      )}
+      <fieldset
+        disabled={submitting || uploading || restoring}
+        className="space-y-5"
+      >
         <div className="grid gap-4 md:grid-cols-2">
           {fields.map((field) => (
             <div className="space-y-2" key={field.key}>
@@ -143,20 +230,82 @@ export function MayorProfileForm({
                 min={field.type === "number" ? 1 : undefined}
                 step={field.type === "number" ? 1 : undefined}
                 required={field.key === "name"}
-                readOnly={
-                  field.key === "start_date" || field.key === "term_number"
-                }
                 value={form[field.key]}
                 onChange={(event) => changeField(field.key, event.target.value)}
               />
+              {field.key === "image_url" && onUpload && (
+                <div className="space-y-1">
+                  <Label
+                    htmlFor="mayor-image-upload"
+                    className="text-xs text-muted-foreground"
+                  >
+                    顔写真ファイルをアップロード（PNG・JPEG・GIF・WebP /
+                    5MB以下）
+                  </Label>
+                  <Input
+                    id="mayor-image-upload"
+                    type="file"
+                    accept="image/png,image/jpeg,image/gif,image/webp"
+                    aria-label="顔写真をアップロード"
+                    onChange={handleImageUpload}
+                  />
+                </div>
+              )}
             </div>
           ))}
         </div>
         <p className="text-sm text-muted-foreground">
-          就任日・期数は「交代と任期履歴」で管理します。新規の人物はプロフィール登録だけでは現職・歴代の一覧に掲載されません。
+          新規の人物はプロフィール登録だけでは現職・歴代の一覧に掲載されません。現職の切り替えや任期履歴は「交代と任期履歴」で確定してください。
         </p>
+        <div className="space-y-4 rounded-lg border p-4">
+          <h3 className="font-semibold">
+            基本方針・施策（任意・未入力は非表示）
+          </h3>
+          <div className="space-y-2">
+            <Label htmlFor="mayor-policy-motto">基本方針</Label>
+            <Input
+              id="mayor-policy-motto"
+              type="text"
+              placeholder="例：安心・元気・未来創造"
+              value={form.policy_motto}
+              onChange={(event) =>
+                changeField("policy_motto", event.target.value)
+              }
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="mayor-policy-heading">
+              施策・柱の見出し（空欄時は「まちづくりの○つの柱」）
+            </Label>
+            <Input
+              id="mayor-policy-heading"
+              type="text"
+              placeholder="例：重点施策、県政の4つの柱"
+              value={form.policy_heading}
+              onChange={(event) =>
+                changeField("policy_heading", event.target.value)
+              }
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="mayor-policy-pillars">
+              施策・柱の項目（1行に1項目・件数自由）
+            </Label>
+            <Textarea
+              id="mayor-policy-pillars"
+              rows={5}
+              placeholder={
+                "防災・福祉の充実\n地域経済の活性化\n未来へつながるまちづくり"
+              }
+              value={form.policy_pillars}
+              onChange={(event) =>
+                changeField("policy_pillars", event.target.value)
+              }
+            />
+          </div>
+        </div>
         <div className="space-y-2">
-          <Label htmlFor="mayor-bio">紹介文・経歴・基本方針</Label>
+          <Label htmlFor="mayor-bio">紹介文・経歴</Label>
           <Textarea
             id="mayor-bio"
             rows={12}
@@ -164,7 +313,7 @@ export function MayorProfileForm({
             onChange={(event) => changeField("bio", event.target.value)}
           />
           <p className="text-sm text-muted-foreground">
-            一覧カードの「まちづくりの5つの柱」は、この紹介文から読み取ります。文章を変えると柱の表示が消える場合があるため、下のプレビューを確認してください。
+            上の「基本方針・施策」欄が未入力の場合のみ、この紹介文から基本方針や柱を自動抽出します。下のプレビューで表示を確認できます。
           </p>
         </div>
         <Button type="button" variant="outline" onClick={showPreview}>
@@ -208,6 +357,10 @@ export function MayorProfileForm({
                     : `${preview.term_number}期目`}
                 </dd>
               </div>
+              <div>
+                <dt>所属会派</dt>
+                <dd>{preview.faction ?? "未設定"}</dd>
+              </div>
             </dl>
             <p className="whitespace-pre-wrap">{preview.bio}</p>
             {preview.official_url && (
@@ -225,20 +378,22 @@ export function MayorProfileForm({
               className="space-y-2 border-t pt-4"
             >
               <h3 className="font-semibold">
-                一覧カードの「まちづくりの5つの柱」
+                一覧カードの「{policy.heading ?? "基本方針・施策"}」
               </h3>
-              {policy.pillars.length > 0 ? (
+              {policy.motto || policy.pillars.length > 0 ? (
                 <>
                   {policy.motto && <p>基本方針「{policy.motto}」</p>}
-                  <ul className="list-disc pl-5">
-                    {policy.pillars.map((pillar, index) => (
-                      <li key={`${index}-${pillar}`}>{pillar}</li>
-                    ))}
-                  </ul>
+                  {policy.pillars.length > 0 && (
+                    <ul className="list-disc pl-5">
+                      {policy.pillars.map((pillar, index) => (
+                        <li key={`${index}-${pillar}`}>{pillar}</li>
+                      ))}
+                    </ul>
+                  )}
                 </>
               ) : (
                 <p>
-                  紹介文から5つの柱を読み取れないため、一覧カードには柱を表示しません。
+                  基本方針・施策が設定されていないため、一覧カードには表示しません。
                 </p>
               )}
             </section>

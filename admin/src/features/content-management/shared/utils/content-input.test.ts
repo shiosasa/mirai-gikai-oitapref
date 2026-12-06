@@ -56,6 +56,12 @@ describe("管理画面の入力検証", () => {
     };
     expect(meetingInput.safeParse(input).success).toBe(true);
     expect(
+      meetingInput.safeParse({ ...input, meeting_type: "定例会" }).success
+    ).toBe(true);
+    expect(
+      meetingInput.safeParse({ ...input, meeting_type: "臨時会" }).success
+    ).toBe(true);
+    expect(
       meetingInput.safeParse({ ...input, date: "2026-02-30" }).success
     ).toBe(false);
     expect(

@@ -18,11 +18,24 @@ describe("extractMayorPolicy", () => {
     });
   });
 
-  it("does not label unrelated or incomplete quotes as pillars", () => {
+  it("extracts three, four, or more than five pillars flexibly", () => {
+    expect(extractMayorPolicy("「A」「B」「C」の3つの柱。")).toEqual({
+      motto: null,
+      pillars: ["A", "B", "C"],
+    });
     expect(
       extractMayorPolicy("「A」「B」「C」「D」の4つを柱としています。")
-    ).toEqual({ motto: null, pillars: [] });
+    ).toEqual({ motto: null, pillars: ["A", "B", "C", "D"] });
+    expect(
+      extractMayorPolicy(
+        "「A」「B」「C」「D」「E」「F」をまちづくりの柱としています。"
+      )
+    ).toEqual({ motto: null, pillars: ["A", "B", "C", "D", "E", "F"] });
     expect(extractMayorPolicy(null)).toEqual({ motto: null, pillars: [] });
+    expect(extractMayorPolicy("「市長賞」を受賞しました。")).toEqual({
+      motto: null,
+      pillars: [],
+    });
   });
 
   it("handles Japanese separators and a full-width number", () => {

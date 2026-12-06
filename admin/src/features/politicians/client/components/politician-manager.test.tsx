@@ -90,13 +90,21 @@ describe("PoliticianManager", () => {
     fireEvent.change(screen.getByLabelText("所属会派"), {
       target: { value: "新しい会派" },
     });
+    fireEvent.change(screen.getByLabelText("選挙区"), {
+      target: { value: "大分市" },
+    });
     confirmPreview();
     const preview = screen.getByRole("region", { name: "保存前の議員情報" });
     expect(within(preview).getByText("新しい会派")).toBeTruthy();
+    expect(within(preview).getByText("大分市")).toBeTruthy();
     expect(saved).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: "変更を保存して公開" }));
     await waitFor(() => expect(saved).toHaveLength(1));
-    expect(saved[0]).toEqual({ ...politician, faction: "新しい会派" });
+    expect(saved[0]).toEqual({
+      ...politician,
+      faction: "新しい会派",
+      electoral_district: "大分市",
+    });
     expect(refreshed).toBe(1);
     expect(screen.getByRole("status").textContent).toContain("保存しました");
   });
@@ -199,5 +207,63 @@ describe("PoliticianManager", () => {
       expect(screen.getByRole("alert").textContent).toContain("キャッシュ更新")
     );
     expect(screen.getByRole("status").textContent).toContain("保存しました");
+  });
+
+  it("shows 現職に戻す only for non-current councillors and restores them", async () => {
+    const restored: string[] = [];
+    let refreshed = 0;
+    const retired = {
+      ...politician,
+      id: "00000000-0000-4000-8000-000000000002",
+      name: "元議員",
+      is_current: false,
+    };
+    render(
+      <PoliticianManager
+        politicians={[politician, retired]}
+        onSave={async () => ({})}
+        onRestoreIncumbent={async (id) => {
+          restored.push(id);
+          return {};
+        }}
+        onRefresh={() => {
+          refreshed++;
+        }}
+        scrollToForm={() => {}}
+      />
+    );
+    expect(
+      screen.queryByRole("button", { name: `${politician.name}を現職に戻す` })
+    ).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "元議員を現職に戻す" }));
+    await waitFor(() => expect(restored).toEqual([retired.id]));
+    expect(refreshed).toBe(1);
+    expect(screen.getByRole("status").textContent).toContain(
+      "元議員を現職に戻しました"
+    );
+  });
+
+  it("uploads a face photo and populates image_url", async () => {
+    render(
+      <PoliticianManager
+        politicians={[politician]}
+        onSave={async () => ({})}
+        onUpload={async () => ({
+          url: "https://example.com/uploaded-councillor.jpg",
+        })}
+        onRefresh={() => {}}
+        scrollToForm={() => {}}
+      />
+    );
+    const file = new File(["png"], "councillor.png", { type: "image/png" });
+    fireEvent.change(screen.getByLabelText("顔写真をアップロード"), {
+      target: { files: [file] },
+    });
+    await waitFor(() =>
+      expect(screen.getByLabelText<HTMLInputElement>("顔写真URL").value).toBe(
+        "https://example.com/uploaded-councillor.jpg"
+      )
+    );
+    expect(screen.getByRole("status").textContent).toContain("アップロード");
   });
 });

@@ -6,6 +6,7 @@ import { CACHE_TAGS } from "@/lib/cache-tags";
 import type { BillsByTag } from "../../shared/types";
 import {
   findFeaturedTags,
+  findPublicInterviewBillIds,
   findPublishedBillsByTag,
 } from "../repositories/bill-repository";
 
@@ -92,13 +93,24 @@ const _getCachedBillsByFeaturedTags = unstable_cache(
     );
 
     // nullを除外して返す
-    return results.filter(
+    const tagResults = results.filter(
       (result): result is NonNullable<typeof result> => result !== null
     );
+    const allBillIds = Array.from(
+      new Set(tagResults.flatMap((group) => group.bills.map((b) => b.id)))
+    );
+    const interviewBillIds = await findPublicInterviewBillIds(allBillIds);
+    return tagResults.map((group) => ({
+      ...group,
+      bills: group.bills.map((bill) => ({
+        ...bill,
+        has_interview_config: interviewBillIds.has(bill.id),
+      })),
+    }));
   },
   ["featured-bills-list"],
   {
     revalidate: 600, // 10分（600秒）
-    tags: [CACHE_TAGS.BILLS],
+    tags: [CACHE_TAGS.BILLS, CACHE_TAGS.INTERVIEW_CONFIGS],
   }
 );

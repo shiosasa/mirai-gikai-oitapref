@@ -23,7 +23,7 @@ type Field = {
 export const HOMEPAGE_PLACEHOLDER_IMAGE = "/img/placeholder-photo.png";
 
 /** サイトのシンボル（ヘッダー・フッター・お知らせ見出しに表示）の既定画像 */
-export const DEFAULT_SITE_SYMBOL = "/illustrations/site-symbol.svg";
+export const DEFAULT_SITE_SYMBOL = "/illustrations/site-symbol.png";
 
 const APPEARANCE_SECTION = "サイト全体の見た目";
 const OPERATION_SECTION = "サイト運営・外部リンク";
@@ -57,6 +57,8 @@ export function createHomepageFields(municipality: HomepageMunicipality) {
   } = municipality;
   const session = municipality.session ?? EMPTY_SESSION;
   const citySection = `${cityName}紹介`;
+  const flowerSection = `${cityName}の花`;
+  const treeSection = `${cityName}の木`;
 
   return {
     siteBrandName: {
@@ -89,6 +91,43 @@ export function createHomepageFields(municipality: HomepageMunicipality) {
       label: "SNSで共有されたときに表示される画像（横長 1200×630 推奨）",
       kind: "image",
       value: siteConfig.assets.ogpImage,
+    },
+    pageHeaderImage: {
+      section: APPEARANCE_SECTION,
+      label:
+        "各ページ見出しの共通背景画像（個別画像が未設定のページに使用）",
+      kind: "image",
+      value: HOMEPAGE_PLACEHOLDER_IMAGE,
+    },
+    billsHeaderImage: {
+      section: APPEARANCE_SECTION,
+      label: "議案ページ見出しの背景画像",
+      kind: "image",
+      value: HOMEPAGE_PLACEHOLDER_IMAGE,
+    },
+    committeesHeaderImage: {
+      section: APPEARANCE_SECTION,
+      label: "本会議・委員会（定例会・臨時会）ページ見出しの背景画像",
+      kind: "image",
+      value: HOMEPAGE_PLACEHOLDER_IMAGE,
+    },
+    politiciansHeaderImage: {
+      section: APPEARANCE_SECTION,
+      label: `${siteConfig.mayorLabel}・議員紹介ページ見出しの背景画像`,
+      kind: "image",
+      value: HOMEPAGE_PLACEHOLDER_IMAGE,
+    },
+    mayorHeaderImage: {
+      section: APPEARANCE_SECTION,
+      label: `${siteConfig.mayorLabel}紹介ページ見出しの背景画像`,
+      kind: "image",
+      value: HOMEPAGE_PLACEHOLDER_IMAGE,
+    },
+    topicsHeaderImage: {
+      section: APPEARANCE_SECTION,
+      label: "トピックスページ見出しの背景画像",
+      kind: "image",
+      value: HOMEPAGE_PLACEHOLDER_IMAGE,
     },
     operatorName: {
       section: OPERATION_SECTION,
@@ -229,6 +268,18 @@ export function createHomepageFields(municipality: HomepageMunicipality) {
       kind: "link",
       value: "/committees",
     },
+    plenaryOnlyMinutes: {
+      section: "案内バナー",
+      label: "議事録を「本会議のみ（定例会・臨時会）」モードにする",
+      kind: "toggle",
+      value: "false",
+    },
+    politiciansVisible: {
+      section: "案内バナー",
+      label: `トップページ・目次に「${siteConfig.mayorLabel}・議員紹介」を表示する`,
+      kind: "toggle",
+      value: "true",
+    },
     politiciansTitle: {
       section: "案内バナー",
       label: `${siteConfig.mayorLabel}・議員紹介の見出し`,
@@ -295,56 +346,68 @@ export function createHomepageFields(municipality: HomepageMunicipality) {
       kind: "image",
       value: HOMEPAGE_PLACEHOLDER_IMAGE,
     },
+    flowerVisible: {
+      section: flowerSection,
+      label: `${cityName}の花を表示する`,
+      kind: "toggle",
+      value: "true",
+    },
     flowerTitle: {
-      section: citySection,
+      section: flowerSection,
       label: "花の見出し",
       kind: "text",
       value: `${siteConfig.municipalityKind}の花`,
     },
     flowerImage: {
-      section: citySection,
+      section: flowerSection,
       label: "花の画像",
       kind: "image",
       value: HOMEPAGE_PLACEHOLDER_IMAGE,
     },
     flowerDescription: {
-      section: citySection,
+      section: flowerSection,
       label: "花の紹介文",
       kind: "body",
       value: `${cityName}の花を紹介します。制定年や由来などを管理画面から入力してください。`,
     },
     flowerLinkLabel: {
-      section: citySection,
+      section: flowerSection,
       label: "花のリンク表示名",
       kind: "text",
       value: `詳しく知る（${cityName}公式）`,
     },
     flowerUrl: {
-      section: citySection,
+      section: flowerSection,
       label: "花のリンク先（空欄で非表示）",
       kind: "optional-link",
       value: "",
     },
+    treeVisible: {
+      section: treeSection,
+      label: `${cityName}の木を表示する`,
+      kind: "toggle",
+      value: "true",
+    },
     treeTitle: {
-      section: citySection,
+      section: treeSection,
       label: "木の見出し",
       kind: "text",
       value: `${siteConfig.municipalityKind}の木`,
     },
     treeDescription: {
-      section: citySection,
+      section: treeSection,
       label: "木の紹介文",
       kind: "body",
       value: `${cityName}の木を紹介します。制定年や由来などを管理画面から入力してください。`,
     },
     treeLinkLabel: {
-      section: citySection,
+      section: treeSection,
       label: "木のリンク表示名",
       kind: "text",
       value: `詳しく知る（${cityName}公式）`,
     },
     treeUrl: {
-      section: citySection,
+      section: treeSection,
       label: "木のリンク先（空欄で非表示）",
       kind: "optional-link",
       value: "",
@@ -612,11 +675,52 @@ export function isCitySectionVisible(
   return content.citySectionVisible !== "false";
 }
 
+/** トップページの「花」を表示するか。既定は表示 */
+export function isFlowerVisible(
+  content: Pick<HomepageContent, "flowerVisible">
+): boolean {
+  return content.flowerVisible !== "false";
+}
+
+/** トップページの「木」を表示するか。既定は表示 */
+export function isTreeVisible(
+  content: Pick<HomepageContent, "treeVisible">
+): boolean {
+  return content.treeVisible !== "false";
+}
+
+/** 議事録を「本会議のみ（定例会・臨時会）」モードで運用するか。既定は false */
+export function isPlenaryOnlyMinutes(
+  content: Pick<HomepageContent, "plenaryOnlyMinutes">
+): boolean {
+  return content.plenaryOnlyMinutes === "true";
+}
+
+/** トップページ・目次に「首長・議員紹介」を表示するか。既定は表示 */
+export function isPoliticiansVisible(
+  content: Pick<HomepageContent, "politiciansVisible">
+): boolean {
+  return content.politiciansVisible !== "false";
+}
+
 export function homepageGuide(
   content: HomepageContent,
   kind: "bills" | "questions" | "topics" | "committees" | "politicians" | "budget",
   sessionSlug?: string
 ) {
+  if (kind === "committees" && isPlenaryOnlyMinutes(content)) {
+    return {
+      title:
+        content.committeesTitle === homepageDefaults.committeesTitle
+          ? "定例会・臨時会"
+          : content.committeesTitle,
+      description:
+        content.committeesDescription === homepageDefaults.committeesDescription
+          ? "定例会・臨時会でどんな議論があったかを分かりやすくまとめています"
+          : content.committeesDescription,
+      url: content.committeesUrl,
+    };
+  }
   return {
     title: content[`${kind}Title`],
     description: content[`${kind}Description`],

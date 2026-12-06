@@ -44,6 +44,9 @@ const baseMayorFields = {
   blog_url: optionalUrl,
   start_date: z.union([dateInput, z.null()]),
   term_number: z.number().int().min(1).max(2147483647).nullable(),
+  faction: optionalText,
+  policy_motto: optionalText,
+  policy_heading: optionalText,
   bio: z
     .string()
     .max(100_000)
@@ -53,6 +56,18 @@ const baseMayorFields = {
 
 export const mayorProfileFormSchema = z.object({
   ...baseMayorFields,
+  policy_pillars: z
+    .string()
+    .max(20_000)
+    .nullable()
+    .transform((value) => {
+      if (!value) return null;
+      const items = value
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean);
+      return items.length > 0 ? items : null;
+    }),
   sns_x: optionalUrl,
   sns_instagram: optionalUrl,
   sns_facebook: optionalUrl,
@@ -63,6 +78,11 @@ export const mayorProfileFormSchema = z.object({
 
 export const mayorProfileContentSchema = z.object({
   ...baseMayorFields,
+  policy_pillars: z
+    .array(z.string().trim().min(1).max(200))
+    .max(50)
+    .nullable()
+    .transform((value) => (value && value.length > 0 ? value : null)),
   sns_links: z
     .object({
       x: httpUrl.optional(),
@@ -109,6 +129,10 @@ export type MayorProfileFormValues = {
   sns_line: string;
   start_date: string;
   term_number: string;
+  faction: string;
+  policy_motto: string;
+  policy_heading: string;
+  policy_pillars: string;
   bio: string;
 };
 
@@ -139,6 +163,10 @@ export function getMayorProfileFormValues(
     sns_line: readSnsLink(mayor.sns_links, "line"),
     start_date: mayor.start_date ?? "",
     term_number: mayor.term_number?.toString() ?? "",
+    faction: mayor.faction ?? "",
+    policy_motto: mayor.policy_motto ?? "",
+    policy_heading: mayor.policy_heading ?? "",
+    policy_pillars: (mayor.policy_pillars ?? []).join("\n"),
     bio: mayor.bio ?? "",
   };
 }

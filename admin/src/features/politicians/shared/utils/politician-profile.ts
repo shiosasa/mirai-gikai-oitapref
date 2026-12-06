@@ -45,6 +45,7 @@ const basePoliticianFields = {
   ),
   election_count: integer.nonnegative().nullable(),
   faction: optionalText,
+  electoral_district: optionalText,
   standing_committee: optionalText,
   special_committee: optionalText,
   address: optionalText,
@@ -106,6 +107,7 @@ export type PoliticianProfileRecord = Pick<
   | "birth_date"
   | "election_count"
   | "faction"
+  | "electoral_district"
   | "standing_committee"
   | "special_committee"
   | "address"
@@ -114,7 +116,9 @@ export type PoliticianProfileRecord = Pick<
   | "blog_url"
   | "sns_links"
   | "image_url"
->;
+> & {
+  is_current?: boolean;
+};
 export type PoliticianProfileFormValues = {
   name: string;
   name_kana: string;
@@ -122,6 +126,7 @@ export type PoliticianProfileFormValues = {
   birth_date: string;
   election_count: string;
   faction: string;
+  electoral_district: string;
   standing_committee: string;
   special_committee: string;
   address: string;
@@ -158,6 +163,7 @@ export function getPoliticianProfileFormValues(
     birth_date: politician?.birth_date ?? "",
     election_count: politician?.election_count?.toString() ?? "",
     faction: politician?.faction ?? "",
+    electoral_district: politician?.electoral_district ?? "",
     standing_committee: politician?.standing_committee ?? "",
     special_committee: politician?.special_committee ?? "",
     address: politician?.address ?? "",

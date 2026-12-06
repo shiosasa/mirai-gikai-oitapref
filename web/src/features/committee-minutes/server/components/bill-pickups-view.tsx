@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { PhotoBackground } from "@/components/layouts/photo-background";
 import { Button } from "@/components/ui/button";
+import { siteConfig } from "@/config/site.config";
+import { TopicVoicesSection } from "@/features/bills/client/components/articles/topic-voices-section";
 import { NewPostBadge } from "@/features/new-posts/client/components/new-post-provider";
 import type { BillPickupItem } from "../../shared/utils/build-bill-pickup-items";
 import {
@@ -17,6 +19,8 @@ type Props = {
   items: BillPickupItem[];
   detailMode?: boolean;
   detailTitle?: string;
+  backHref?: string;
+  backLabel?: string;
 };
 
 function formatDate(date: string): string {
@@ -106,6 +110,8 @@ export function BillPickupsView({
   items,
   detailMode = false,
   detailTitle,
+  backHref,
+  backLabel,
 }: Props) {
   const [activeCategory, setActiveCategory] = useState("すべて");
   const categories = [
@@ -119,15 +125,15 @@ export function BillPickupsView({
   return (
     <div className="flex flex-col gap-6">
       <Link
-        href={detailMode ? "/committees/bill-pickups" : "/committees"}
+        href={backHref ?? (detailMode ? "/bills" : "/")}
         className="inline-flex items-center gap-1 text-sm text-mirai-text-muted hover:text-mirai-text"
       >
         <ArrowLeft className="size-3.5" />
-        {detailMode ? "議案一覧へ戻る" : "本会議・委員会一覧へ戻る"}
+        {backLabel ?? (detailMode ? "議案一覧へ戻る" : "トップページへ戻る")}
       </Link>
 
       <header className="relative isolate overflow-hidden rounded-2xl px-6 py-6">
-        <PhotoBackground tone="pink" />
+        <PhotoBackground page="bills" tone="pink" />
         <p className="text-xs font-medium text-primary-accent">ピックアップ</p>
         <h1 className="mt-2 text-xl font-bold text-mirai-text sm:text-2xl">
           {detailMode ? "議案詳細" : "議案一覧"}
@@ -327,6 +333,22 @@ export function BillPickupsView({
                         </li>
                       ))}
                     </ul>
+
+                    <TopicVoicesSection
+                      articleId={item.billId}
+                      voices={item.voices ?? []}
+                    />
+
+                    {item.hasInterview && siteConfig.features.aiInterview && (
+                      <div className="px-6 py-4">
+                        <Link
+                          href={`/bills/${item.billId}/interview`}
+                          className="block w-full rounded-lg bg-brand py-2 text-center text-sm font-semibold text-white transition hover:opacity-90"
+                        >
+                          💬 {siteConfig.interviewTone.talkButtonLabel}
+                        </Link>
+                      </div>
+                    )}
                   </li>
                 );
               })}

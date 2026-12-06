@@ -1,22 +1,60 @@
-import { getAllMeetingsAndCommittees } from "@/features/committee-minutes/server/loaders/get-all-meetings";
-import { Container } from "@/components/layouts/container";
-import { PlenaryMeetingSection } from "@/features/committee-minutes/shared/components/plenary-meeting-section";
+import { isPlenaryMeetingType } from "@mirai-gikai/shared/meetings/meeting-type";
+import type { Metadata } from "next";
 import Link from "next/link";
-import { siteConfig } from "@/config/site.config";
+import { Container } from "@/components/layouts/container";
+import { getAllMeetingsAndCommittees } from "@/features/committee-minutes/server/loaders/get-all-meetings";
+import { PlenaryMeetingSection } from "@/features/committee-minutes/shared/components/plenary-meeting-section";
 
-export const metadata = {
-  title: `本会議`,
+type Props = {
+  searchParams?: Promise<{ type?: string; meetingId?: string }>;
 };
 
-export default async function PlenaryPage() {
-  const { plenaryMeetings } = await getAllMeetingsAndCommittees();
+export async function generateMetadata({
+  searchParams,
+}: Props): Promise<Metadata> {
+  const params = await searchParams;
+  if (params?.meetingId) {
+    const { plenaryMeetings } = await getAllMeetingsAndCommittees();
+    const matched = plenaryMeetings.find(
+      (meeting) => String(meeting.id) === params.meetingId
+    );
+    if (matched) {
+      return { title: matched.title };
+    }
+  }
+  const type = params?.type;
+  return {
+    title: isPlenaryMeetingType(type) ? type : "本会議",
+  };
+}
 
-  if (plenaryMeetings.length === 0) {
+export default async function PlenaryPage({ searchParams }: Props) {
+  const [{ plenaryMeetings }, params] = await Promise.all([
+    getAllMeetingsAndCommittees(),
+    searchParams,
+  ]);
+  const meetingId = params?.meetingId;
+  const selectedType = isPlenaryMeetingType(params?.type)
+    ? params?.type
+    : undefined;
+  const filteredMeetings = meetingId
+    ? plenaryMeetings.filter((meeting) => String(meeting.id) === meetingId)
+    : selectedType
+      ? plenaryMeetings.filter(
+          (meeting) => meeting.meetingType === selectedType
+        )
+      : plenaryMeetings;
+  const heading =
+    meetingId && filteredMeetings[0]
+      ? filteredMeetings[0].title
+      : (selectedType ?? "本会議");
+
+  if (filteredMeetings.length === 0) {
     return (
       <Container className="py-8">
         <div className="text-center">
           <p className="text-sm text-mirai-text-muted">
-            本会議の記録は準備中です。
+            {heading}の記録は準備中です。
           </p>
         </div>
       </Container>
@@ -32,11 +70,11 @@ export default async function PlenaryPage() {
         >
           ← 戻る
         </Link>
-        <h1 className="text-2xl font-bold text-mirai-text">本会議</h1>
+        <h1 className="text-2xl font-bold text-mirai-text">{heading}</h1>
       </div>
 
       <div className="space-y-8">
-        {plenaryMeetings.map((meeting) => (
+        {filteredMeetings.map((meeting) => (
           <PlenaryMeetingSection key={meeting.id} meeting={meeting} />
         ))}
       </div>

@@ -1,4 +1,7 @@
+"use client";
+
 import Image from "next/image";
+import { useSiteAppearance } from "@/features/site-appearance/client/components/site-appearance-provider";
 
 /**
  * 写真の見え方（配置・切り抜き・透明度）のプリセット
@@ -14,6 +17,13 @@ export type PhotoVariant =
   | "contain-strong"
   | "banner"
   | "full";
+
+export type PhotoPage =
+  | "bills"
+  | "committees"
+  | "politicians"
+  | "mayor"
+  | "topics";
 
 export const DEFAULT_PHOTO_URL = "/img/placeholder-photo.png";
 
@@ -54,11 +64,34 @@ export function PhotoBackground({
   variant = "scenery",
   tone = "white",
   imageUrl,
+  page,
 }: {
   variant?: PhotoVariant;
   tone?: "white" | "pink";
   imageUrl?: string;
+  page?: PhotoPage;
 }) {
+  const appearance = useSiteAppearance();
+  const pageImageMap: Record<PhotoPage, string> = {
+    bills: appearance.billsHeaderImageUrl,
+    committees: appearance.committeesHeaderImageUrl,
+    politicians: appearance.politiciansHeaderImageUrl,
+    mayor: appearance.mayorHeaderImageUrl,
+    topics: appearance.topicsHeaderImageUrl,
+  };
+  const pageSpecificUrl = page ? pageImageMap[page] : undefined;
+  const resolvedPageUrl =
+    pageSpecificUrl && pageSpecificUrl !== DEFAULT_PHOTO_URL
+      ? pageSpecificUrl
+      : undefined;
+  const resolvedCommonUrl =
+    appearance.pageHeaderImageUrl &&
+    appearance.pageHeaderImageUrl !== DEFAULT_PHOTO_URL
+      ? appearance.pageHeaderImageUrl
+      : undefined;
+  const resolvedImageUrl =
+    imageUrl || resolvedPageUrl || resolvedCommonUrl || DEFAULT_PHOTO_URL;
+
   return (
     <div
       aria-hidden="true"
@@ -70,8 +103,8 @@ export function PhotoBackground({
     >
       <div className={getFrameClassName(variant, tone)}>
         <Image
-          src={imageUrl || DEFAULT_PHOTO_URL}
-          unoptimized={imageUrl?.startsWith("https:")}
+          src={resolvedImageUrl}
+          unoptimized={resolvedImageUrl.startsWith("https:")}
           alt=""
           fill
           sizes={getSizes(variant, tone)}

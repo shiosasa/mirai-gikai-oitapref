@@ -16,6 +16,10 @@ const mayor: MayorProfile = {
   sns_links: null,
   start_date: null,
   term_number: null,
+  faction: null,
+  policy_motto: null,
+  policy_heading: null,
+  policy_pillars: null,
   bio: "「ひとが真ん中。」を基本方針とし、「ひとを守る」「ひとを育む」「ひとを支える」「ひとを豊かに」「ひとを元気に」の5つをまちづくりの柱としています。",
 };
 
@@ -82,5 +86,66 @@ describe("MayorDirectoryCard", () => {
     expect(html).toContain('href="/politicians/mayor"');
     expect(html).toContain("市長プロフィール");
     expect(html).not.toContain("まちづくりの5つの柱");
+  });
+
+  it("displays the actual pillar count when three pillars are registered", () => {
+    document.body.innerHTML = renderToStaticMarkup(
+      <MayorDirectoryCard
+        mayor={{
+          ...mayor,
+          bio: "「安心」を基本方針とし、「子育て」「防災」「産業」の3つの柱。",
+        }}
+      />
+    );
+    const link = document.querySelector('a[href="/politicians/mayor"]');
+    expect(link?.textContent).toContain("まちづくりの3つの柱");
+    expect(
+      Array.from(link?.querySelectorAll("li") ?? [], (item) => item.textContent)
+    ).toEqual(["子育て", "防災", "産業"]);
+  });
+
+  it("shows faction only when entered and hides it when empty", () => {
+    const withFaction = renderToStaticMarkup(
+      <MayorDirectoryCard mayor={{ ...mayor, faction: "県政クラブ" }} />
+    );
+    expect(withFaction).toContain("所属会派：県政クラブ");
+
+    for (const emptyFaction of [null, "", "   "]) {
+      const withoutFaction = renderToStaticMarkup(
+        <MayorDirectoryCard mayor={{ ...mayor, faction: emptyFaction }} />
+      );
+      expect(withoutFaction).not.toContain("所属会派：");
+    }
+  });
+
+  it("prefers explicit policy motto, custom heading, and pillars over bio extraction", () => {
+    const html = renderToStaticMarkup(
+      <MayorDirectoryCard
+        mayor={{
+          ...mayor,
+          policy_motto: "安心・元気・未来創造",
+          policy_heading: "県政の重点施策",
+          policy_pillars: ["防災・減災", "地域経済の活性化"],
+        }}
+      />
+    );
+    expect(html).toContain("県政の重点施策");
+    expect(html).toContain("基本方針「安心・元気・未来創造」");
+    expect(html).toContain("防災・減災");
+    expect(html).toContain("地域経済の活性化");
+    expect(html).not.toContain("ひとを守る");
+  });
+
+  it("shows explicit motto even when no pillars are entered", () => {
+    const html = renderToStaticMarkup(
+      <MayorDirectoryCard
+        mayor={{
+          ...mayor,
+          bio: null,
+          policy_motto: "安心・元気・未来創造",
+        }}
+      />
+    );
+    expect(html).toContain("基本方針「安心・元気・未来創造」");
   });
 });

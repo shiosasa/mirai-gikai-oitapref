@@ -1,5 +1,9 @@
 import "server-only";
-import { getPublishedArticles } from "@/features/bills/server/loaders/get-articles";
+import { createAdminClient } from "@mirai-gikai/supabase";
+import {
+  fetchFeaturedTopicVoices,
+  getPublishedArticles,
+} from "@/features/bills/server/loaders/get-articles";
 import {
   findBillContentTitlesByIds,
   findBillStatusByIds,
@@ -12,6 +16,7 @@ import {
   addBillPickupTagCategories,
   addBillPickupTitles,
   addBillPickupUpdatedAt,
+  addBillPickupVoicesAndInterviews,
   buildBillPickupItems,
   sortBillPickupItemsByLatestReferenceDate,
 } from "../../shared/utils/build-bill-pickup-items";
@@ -25,13 +30,27 @@ export async function getBillPickups() {
     ...committeeMeetings,
   ]);
   const billIds = items.map((item) => item.billId);
-  const [articles, dates, statuses, tagsByBillId, titles] = await Promise.all([
+  const supabase = createAdminClient();
+  const [
+    articles,
+    dates,
+    statuses,
+    tagsByBillId,
+    titles,
+    voicesByBillId,
+    interviewConfigsResult,
+  ] = await Promise.all([
     getPublishedArticles(),
     findBillUpdatedAtByIds(billIds),
     findBillStatusByIds(billIds),
     findTagsByBillIds(billIds),
     findBillContentTitlesByIds(billIds),
+    fetchFeaturedTopicVoices(supabase),
+    supabase.from("interview_configs").select("bill_id").eq("status", "public"),
   ]);
+  const billsWithInterview = new Set(
+    (interviewConfigsResult.data ?? []).map((config) => config.bill_id)
+  );
   const tagLabelsByBillId = new Map<string, string[]>();
   for (const [billId, tags] of tagsByBillId) {
     tagLabelsByBillId.set(
@@ -40,18 +59,22 @@ export async function getBillPickups() {
     );
   }
   return sortBillPickupItemsByLatestReferenceDate(
-    addBillPickupStatuses(
-      addBillPickupUpdatedAt(
-        addBillPickupTitles(
-          addBillPickupTagCategories(
-            addBillPickupCategories(items, articles),
-            tagLabelsByBillId
+    addBillPickupVoicesAndInterviews(
+      addBillPickupStatuses(
+        addBillPickupUpdatedAt(
+          addBillPickupTitles(
+            addBillPickupTagCategories(
+              addBillPickupCategories(items, articles),
+              tagLabelsByBillId
+            ),
+            titles
           ),
-          titles
+          dates
         ),
-        dates
+        statuses
       ),
-      statuses
+      voicesByBillId,
+      billsWithInterview
     )
   );
 }

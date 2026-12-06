@@ -30,6 +30,7 @@ import {
   type PoliticianLinkPlatform,
 } from "../../shared/utils/politician-links";
 import { MayorConferenceArchive } from "./mayor-conference-archive";
+import { MayorPolicyPillars } from "./mayor-policy-pillars";
 
 type Props = {
   mayor: MayorProfile | null;
@@ -93,7 +94,7 @@ export function MayorDetailContent({
       )}
 
       <header className="relative isolate mb-8 mt-6 overflow-hidden rounded-2xl border border-brand-accent p-5 sm:p-6">
-        <PhotoBackground variant="contain" tone="pink" />
+        <PhotoBackground page="mayor" variant="contain" tone="pink" />
         <p className="text-sm font-semibold text-mirai-text-secondary">
           {siteConfig.cityName}
         </p>
@@ -186,6 +187,12 @@ export function MayorDetailContent({
                     <dd>{mayor.term_number}期目</dd>
                   </div>
                 )}
+                {mayor.faction?.trim() && (
+                  <div className="flex flex-wrap gap-x-3">
+                    <dt className="font-semibold text-mirai-text">所属会派</dt>
+                    <dd>{mayor.faction.trim()}</dd>
+                  </div>
+                )}
               </dl>
             )}
 
@@ -193,6 +200,16 @@ export function MayorDetailContent({
               <p className="mt-5 whitespace-pre-line text-sm leading-7 text-mirai-text">
                 {mayor.bio}
               </p>
+            )}
+
+            {(mayor?.policy_motto?.trim() ||
+              (mayor?.policy_pillars?.length ?? 0) > 0) && (
+              <MayorPolicyPillars
+                bio={mayor?.bio ?? null}
+                policy_motto={mayor?.policy_motto}
+                policy_heading={mayor?.policy_heading}
+                policy_pillars={mayor?.policy_pillars}
+              />
             )}
 
             {officialUrl ? (

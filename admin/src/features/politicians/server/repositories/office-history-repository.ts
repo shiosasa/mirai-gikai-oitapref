@@ -58,3 +58,90 @@ export async function changeOffice(input: OfficeChangeInput) {
   if (error) throw new Error(`任期の変更に失敗しました: ${error.message}`);
   return data;
 }
+
+export async function restoreIncumbent(input: {
+  role: "mayor" | "councillor";
+  id: string;
+}) {
+  const db = createAdminClient();
+  if (input.role === "mayor") {
+    const mayorId = Number(input.id);
+    if (!Number.isInteger(mayorId) || mayorId <= 0) {
+      throw new Error("不正な首長IDです");
+    }
+    const demote = await db
+      .from("mayor_profile")
+      .update({ is_current: false })
+      .neq("id", mayorId);
+    if (demote.error) {
+      throw new Error(`現職の更新に失敗しました: ${demote.error.message}`);
+    }
+    const promote = await db
+      .from("mayor_profile")
+      .update({ is_current: true })
+      .eq("id", mayorId)
+      .select("id")
+      .single();
+    if (promote.error) {
+      throw new Error(`現職に戻せませんでした: ${promote.error.message}`);
+    }
+    const openTerm = await db
+      .from("office_terms")
+      .select("id")
+      .eq("role", "mayor")
+      .eq("mayor_id", mayorId)
+      .is("ended_on", null)
+      .maybeSingle();
+    if (!openTerm.error && !openTerm.data) {
+      const lastTerm = await db
+        .from("office_terms")
+        .select("id")
+        .eq("role", "mayor")
+        .eq("mayor_id", mayorId)
+        .order("id", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (!lastTerm.error && lastTerm.data) {
+        await db
+          .from("office_terms")
+          .update({ ended_on: null })
+          .eq("id", lastTerm.data.id);
+      }
+    }
+    return;
+  }
+
+  const promote = await db
+    .from("politicians")
+    .update({ is_current: true })
+    .eq("id", input.id)
+    .neq("name", "欠番")
+    .select("id")
+    .single();
+  if (promote.error) {
+    throw new Error(`現職に戻せませんでした: ${promote.error.message}`);
+  }
+  const openTerm = await db
+    .from("office_terms")
+    .select("id")
+    .eq("role", "councillor")
+    .eq("politician_id", input.id)
+    .is("ended_on", null)
+    .maybeSingle();
+  if (!openTerm.error && !openTerm.data) {
+    const lastTerm = await db
+      .from("office_terms")
+      .select("id")
+      .eq("role", "councillor")
+      .eq("politician_id", input.id)
+      .order("id", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (!lastTerm.error && lastTerm.data) {
+      await db
+        .from("office_terms")
+        .update({ ended_on: null })
+        .eq("id", lastTerm.data.id);
+    }
+  }
+}

@@ -1,4 +1,9 @@
 import "server-only";
+import {
+  isMeetingType,
+  isPlenaryMeetingType,
+  type MeetingType,
+} from "@mirai-gikai/shared/meetings/meeting-type";
 import { createAdminClient } from "@mirai-gikai/supabase";
 import { getMeetingBillFilter } from "@/features/bills/server/repositories/meeting-bill-filter";
 import { applyMeetingBillFilter } from "@/features/bills/shared/utils/meeting-bill-filter";
@@ -43,7 +48,7 @@ type MeetingRow = {
 export type MeetingSummary = {
   id: number;
   title: string;
-  meetingType: "本会議" | "委員会";
+  meetingType: MeetingType;
   date: string;
   term: string;
   sessions: SessionRow[];
@@ -52,7 +57,7 @@ export type MeetingSummary = {
 export type MeetingArchive = {
   id: number;
   title: string;
-  meetingType: "本会議" | "委員会";
+  meetingType: MeetingType;
   term: string;
   sessionCount: number;
   latestSessionDate: string;
@@ -81,7 +86,7 @@ function mapMeeting(
   return {
     id: row.id,
     title: row.title ?? "",
-    meetingType: row.meeting_type === "委員会" ? "委員会" : "本会議",
+    meetingType: isMeetingType(row.meeting_type) ? row.meeting_type : "本会議",
     date: targetDate,
     term: row.term ?? "",
     sessions: sortedSessions.map((session) => ({
@@ -180,7 +185,9 @@ export function buildMeetingArchives(
   const byType = new Map<"本会議" | "委員会", MeetingArchive[]>();
 
   for (const meeting of meetings) {
-    const type = meeting.meetingType;
+    const type = isPlenaryMeetingType(meeting.meetingType)
+      ? "本会議"
+      : "委員会";
     const list = byType.get(type) ?? [];
 
     const archive: MeetingArchive = {

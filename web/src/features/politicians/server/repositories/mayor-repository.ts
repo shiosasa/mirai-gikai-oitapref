@@ -17,7 +17,7 @@ export async function findCurrentMayor(): Promise<
   const { data, error } = await supabase
     .from("mayor_profile")
     .select(
-      "id, name, name_kana, birth_date, image_url, official_url, homepage, blog_url, sns_links, start_date, term_number, bio"
+      "id, name, name_kana, birth_date, image_url, official_url, homepage, blog_url, sns_links, start_date, term_number, faction, policy_motto, policy_heading, policy_pillars, bio"
     )
     .eq("is_current", true)
     .maybeSingle();
@@ -37,7 +37,16 @@ export async function findCurrentMayor(): Promise<
       );
     }
     return fallback.data
-      ? { ...fallback.data, homepage: null, blog_url: null, sns_links: null }
+      ? {
+          ...fallback.data,
+          homepage: null,
+          blog_url: null,
+          sns_links: null,
+          faction: null,
+          policy_motto: null,
+          policy_heading: null,
+          policy_pillars: null,
+        }
       : null;
   }
 

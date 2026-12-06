@@ -20,7 +20,7 @@ export async function MayorProfileAdminView({
       ? undefined
       : selection
         ? mayors.find((item) => String(item.id) === selection)
-        : mayors.find((item) => item.is_current);
+        : (mayors.find((item) => item.is_current) ?? mayors[0]);
   if (selection && selection !== "new" && !selected)
     throw new Error(`指定の${siteConfig.mayorLabel}が見つかりません`);
   const mayor = selected
@@ -37,6 +37,10 @@ export async function MayorProfileAdminView({
         sns_links: null,
         start_date: null,
         term_number: null,
+        faction: null,
+        policy_motto: null,
+        policy_heading: null,
+        policy_pillars: null,
         bio: null,
       };
   return (
@@ -88,7 +92,11 @@ export async function MayorProfileAdminView({
       <p className="text-sm text-muted-foreground">
         提案理由は本会議、記者会見は会見ごとの別データです。プロフィールの保存では本文・公開状態・公開日・NEWを変更しません。
       </p>
-      <MayorProfileFormClient key={mayor.id} initial={mayor} />
+      <MayorProfileFormClient
+        key={mayor.id}
+        initial={mayor}
+        isCurrent={selected?.is_current === true}
+      />
     </div>
   );
 }

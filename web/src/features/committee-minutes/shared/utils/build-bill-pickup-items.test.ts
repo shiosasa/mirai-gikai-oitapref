@@ -5,6 +5,7 @@ import {
   addBillPickupTagCategories,
   addBillPickupTitles,
   addBillPickupUpdatedAt,
+  addBillPickupVoicesAndInterviews,
   buildBillPickupItems,
   filterBillPickupItems,
   formatBillPickupNumber,
@@ -517,6 +518,25 @@ describe("sortBillPickupItemsByUpdatedAt", () => {
       item("b", "2026-10-10T00:00:00Z"),
     ]);
     expect(sorted.map((entry) => entry.billId)).toEqual(["a", "b"]);
+  });
+
+  it("attaches featured voices and public interview status by billId", () => {
+    const voice = {
+      reportId: "report-1",
+      stance: "agree" as const,
+      roleLabel: "保護者",
+      municipalityConnectionLabel: null,
+      summary: "テストの生の声",
+    };
+    const result = addBillPickupVoicesAndInterviews(
+      [item("bill-1", null), item("bill-2", null)],
+      new Map([["bill-1", [voice]]]),
+      new Set(["bill-1"])
+    );
+    expect(result[0].voices).toEqual([voice]);
+    expect(result[0].hasInterview).toBe(true);
+    expect(result[1].voices).toEqual([]);
+    expect(result[1].hasInterview).toBe(false);
   });
 });
 

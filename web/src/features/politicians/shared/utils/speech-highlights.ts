@@ -88,6 +88,14 @@ export function buildPublishedSpeechHighlights(rows: SpeechSourceRow[]) {
   for (const row of rows) {
     const session = row.meeting_sessions;
     const meeting = session?.meetings;
+    const meetingType =
+      meeting?.meeting_type === "委員会"
+        ? "委員会"
+        : meeting?.meeting_type === "本会議" ||
+            meeting?.meeting_type === "定例会" ||
+            meeting?.meeting_type === "臨時会"
+          ? "本会議"
+          : null;
     const quoteError = validateSpeechQuote(session?.content ?? null, row.quote);
     if (
       !session ||
@@ -95,8 +103,7 @@ export function buildPublishedSpeechHighlights(rows: SpeechSourceRow[]) {
       !session.date ||
       !meeting?.title ||
       meeting.id !== session.meeting_id ||
-      (meeting.meeting_type !== "本会議" &&
-        meeting.meeting_type !== "委員会") ||
+      !meetingType ||
       quoteError
     ) {
       invalidSources.push({
@@ -112,7 +119,7 @@ export function buildPublishedSpeechHighlights(rows: SpeechSourceRow[]) {
       context: row.context,
       meetingId: session.meeting_id,
       sessionId: session.id,
-      meetingType: meeting.meeting_type,
+      meetingType,
       meetingTitle: meeting.title,
       meetingDate: session.date,
     });

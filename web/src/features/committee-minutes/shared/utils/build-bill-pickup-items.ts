@@ -1,4 +1,5 @@
 import { siteConfig } from "@/config/site.config";
+import type { TopicVoice } from "@/features/bills/shared/types";
 import { getCategoryLabel } from "@/features/bills/shared/utils/article-category";
 
 export type BillPickupMeetingInput = {
@@ -41,6 +42,8 @@ export type BillPickupItem = {
   relatedTopicArticleIds: string[];
   relatedTopicTitles: string[];
   references: BillPickupReference[];
+  hasInterview?: boolean;
+  voices?: TopicVoice[];
 };
 
 export type BillPickupKind = "予算" | "陳情" | "法案";
@@ -326,4 +329,16 @@ export function filterBillPickupItems(
 ): BillPickupItem[] {
   if (category === "すべて") return items;
   return items.filter((item) => item.categories.includes(category));
+}
+
+export function addBillPickupVoicesAndInterviews(
+  items: BillPickupItem[],
+  voicesByBillId: Map<string, TopicVoice[]>,
+  billsWithInterview: Set<string>
+): BillPickupItem[] {
+  return items.map((item) => ({
+    ...item,
+    voices: voicesByBillId.get(item.billId) ?? [],
+    hasInterview: billsWithInterview.has(item.billId),
+  }));
 }

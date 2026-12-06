@@ -15,6 +15,7 @@ type Props = {
 
 export function MayorDirectoryCard({ mayor }: Props) {
   const mayorName = mayor?.name?.trim();
+  const mayorFaction = mayor?.faction?.trim();
   const age = calculateAge(mayor?.birth_date ?? null, new Date());
   const links = collectPoliticianLinks({
     homepage: mayor?.homepage,
@@ -62,6 +63,11 @@ export function MayorDirectoryCard({ mayor }: Props) {
             <h3 className="mt-1 break-words text-xl font-bold text-mirai-text">
               {mayorName || `${siteConfig.mayorLabel}プロフィール`}
             </h3>
+            {mayorFaction && (
+              <p className="mt-1 text-sm text-mirai-text-secondary">
+                所属会派：{mayorFaction}
+              </p>
+            )}
             {age !== null && (
               <p className="mt-2 text-sm text-mirai-text-secondary">
                 年齢：{age}歳
@@ -104,7 +110,12 @@ export function MayorDirectoryCard({ mayor }: Props) {
             </p>
           </div>
         </div>
-        <MayorPolicyPillars bio={mayor?.bio ?? null} />
+        <MayorPolicyPillars
+          bio={mayor?.bio ?? null}
+          policy_motto={mayor?.policy_motto}
+          policy_heading={mayor?.policy_heading}
+          policy_pillars={mayor?.policy_pillars}
+        />
       </Link>
     </Card>
   );

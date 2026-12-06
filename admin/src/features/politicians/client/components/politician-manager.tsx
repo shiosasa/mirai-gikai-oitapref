@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,7 @@ const fields = [
   { key: "birth_date", label: "生年月日", type: "text" },
   { key: "election_count", label: "当選回数", type: "number" },
   { key: "faction", label: "所属会派", type: "text" },
+  { key: "electoral_district", label: "選挙区", type: "text" },
   { key: "standing_committee", label: "常任委員会", type: "text" },
   { key: "special_committee", label: "特別委員会", type: "text" },
   { key: "image_url", label: "顔写真URL", type: "url" },
@@ -38,6 +40,8 @@ const fields = [
 export function PoliticianManager({
   politicians,
   onSave,
+  onUpload,
+  onRestoreIncumbent,
   onRefresh,
   scrollToForm,
 }: {
@@ -45,6 +49,10 @@ export function PoliticianManager({
   onSave: (
     input: PoliticianProfileInput
   ) => Promise<{ data?: { id: string }; error?: string; warning?: string }>;
+  onUpload?: (input: FormData) => Promise<{ url?: string; error?: string }>;
+  onRestoreIncumbent?: (
+    id: string
+  ) => Promise<{ error?: string; warning?: string }>;
   onRefresh: () => void;
   scrollToForm: () => void;
 }) {
@@ -53,8 +61,61 @@ export function PoliticianManager({
   const [preview, setPreview] = useState<PoliticianProfileInput | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [restoringId, setRestoringId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+
+  async function handleImageUpload(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || !onUpload) return;
+    setUploading(true);
+    setError("");
+    setMessage("");
+    try {
+      const formData = new FormData();
+      formData.append("image", file);
+      const result = await onUpload(formData);
+      if (result.error || !result.url) {
+        setError(result.error ?? "顔写真をアップロードできませんでした");
+        return;
+      }
+      setForm((current) => ({ ...current, image_url: result.url ?? "" }));
+      setPreview(null);
+      setConfirmed(false);
+      setMessage(
+        "顔写真をアップロードしました。プレビューを確認して保存してください。"
+      );
+    } catch {
+      setError("顔写真をアップロードできませんでした");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function handleRestoreIncumbent(politician: PoliticianProfileRecord) {
+    if (!onRestoreIncumbent) return;
+    setRestoringId(politician.id);
+    setError("");
+    setMessage("");
+    try {
+      const result = await onRestoreIncumbent(politician.id);
+      if (result.error) {
+        setError(result.error);
+        return;
+      }
+      setMessage(
+        `${politician.name}を現職に戻しました。公開サイトの更新対象になりました。`
+      );
+      setError(result.warning ?? "");
+      onRefresh();
+    } catch {
+      setError("議員を現職に戻せませんでした");
+    } finally {
+      setRestoringId(null);
+    }
+  }
 
   function startEditing(politician?: PoliticianProfileRecord) {
     setEditingId(politician?.id);
@@ -146,7 +207,7 @@ export function PoliticianManager({
         {error && <p role="alert">{error}</p>}
         {message && <p role="status">{message}</p>}
         <form onSubmit={handleSubmit}>
-          <fieldset disabled={isSubmitting} className="space-y-5">
+          <fieldset disabled={isSubmitting || uploading} className="space-y-5">
             <div className="grid gap-4 md:grid-cols-2">
               {fields.map((field) => (
                 <div key={field.key} className="space-y-2">
@@ -167,6 +228,24 @@ export function PoliticianManager({
                       setMessage("");
                     }}
                   />
+                  {field.key === "image_url" && onUpload && (
+                    <div className="space-y-1">
+                      <Label
+                        htmlFor="politician-image-upload"
+                        className="text-xs text-muted-foreground"
+                      >
+                        顔写真ファイルをアップロード（PNG・JPEG・GIF・WebP /
+                        5MB以下）
+                      </Label>
+                      <Input
+                        id="politician-image-upload"
+                        type="file"
+                        accept="image/png,image/jpeg,image/gif,image/webp"
+                        aria-label="顔写真をアップロード"
+                        onChange={handleImageUpload}
+                      />
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
@@ -178,7 +257,19 @@ export function PoliticianManager({
                 aria-label="保存前の議員情報"
                 className="space-y-3 rounded-lg border p-4"
               >
-                <h3 className="font-semibold">{preview.name}</h3>
+                <div className="flex items-center gap-4">
+                  {preview.image_url && (
+                    <Image
+                      src={preview.image_url}
+                      alt="顔写真プレビュー"
+                      width={64}
+                      height={64}
+                      unoptimized
+                      className="size-16 rounded-full object-cover"
+                    />
+                  )}
+                  <h3 className="font-semibold">{preview.name}</h3>
+                </div>
                 <dl className="space-y-2 text-sm">
                   {fields.map((field) => {
                     const displayValue = field.key.startsWith("sns_")
@@ -260,21 +351,42 @@ export function PoliticianManager({
               className="flex items-center justify-between gap-4 py-3"
             >
               <div className="min-w-0">
-                <p className="font-semibold">{politician.name}</p>
+                <p className="font-semibold">
+                  {politician.name}
+                  {politician.is_current === false && (
+                    <span className="ml-2 text-xs font-normal text-muted-foreground">
+                      （非現職）
+                    </span>
+                  )}
+                </p>
                 <p className="text-sm text-muted-foreground">
                   議席{politician.number}番・{politician.faction || "無所属"}
                 </p>
               </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                aria-label={`${politician.name}を編集`}
-                disabled={isSubmitting}
-                onClick={() => startEditing(politician)}
-              >
-                編集
-              </Button>
+              <div className="flex items-center gap-2">
+                {politician.is_current === false && onRestoreIncumbent && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    aria-label={`${politician.name}を現職に戻す`}
+                    disabled={isSubmitting || restoringId !== null}
+                    onClick={() => handleRestoreIncumbent(politician)}
+                  >
+                    {restoringId === politician.id ? "更新中..." : "現職に戻す"}
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  aria-label={`${politician.name}を編集`}
+                  disabled={isSubmitting || restoringId !== null}
+                  onClick={() => startEditing(politician)}
+                >
+                  編集
+                </Button>
+              </div>
             </li>
           ))}
         </ul>
