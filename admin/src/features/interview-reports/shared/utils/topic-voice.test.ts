@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   getTopicVoiceFeatureBlocker,
+  getTopicVoiceSourceLabel,
   getTopicVoiceStatusLabel,
   groupTopicVoicesByTopic,
   normalizeTopicVoiceRow,
@@ -159,5 +160,40 @@ describe("getTopicVoiceFeatureBlocker", () => {
         5
       )
     ).toBeNull();
+  });
+});
+
+describe("getTopicVoiceSourceLabel", () => {
+  it("meetingは議案カード、それ以外はトピックスを返す", () => {
+    expect(getTopicVoiceSourceLabel("meeting")).toBe("議案カード");
+    expect(getTopicVoiceSourceLabel("topic")).toBe("トピックス");
+    expect(getTopicVoiceSourceLabel(null)).toBe("トピックス");
+  });
+});
+
+describe("meeting source normalization", () => {
+  it("議案カード（source=meeting）の回答も正規化・グループ化できる", () => {
+    const normalized = normalizeTopicVoiceRow({
+      id: "r-bill",
+      interview_session_id: "s-bill",
+      stance: "for",
+      role: null,
+      role_title: "県民",
+      municipality_connection: "resident",
+      summary: "議案への意見",
+      is_public_by_user: true,
+      is_public_by_admin: true,
+      topic_voice_featured_at: null,
+      created_at: "2026-12-06T00:00:00Z",
+      interview_sessions: {
+        interview_configs: {
+          bill_id: "b-meeting",
+          bills: { name: "第68号議案", source: "meeting" },
+        },
+      },
+    });
+    expect(normalized?.source).toBe("meeting");
+    const grouped = groupTopicVoicesByTopic(normalized ? [normalized] : []);
+    expect(grouped[0]?.source).toBe("meeting");
   });
 });
