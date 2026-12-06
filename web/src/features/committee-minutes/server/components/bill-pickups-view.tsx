@@ -5,9 +5,11 @@ import Link from "next/link";
 import { useState } from "react";
 import { PhotoBackground } from "@/components/layouts/photo-background";
 import { Button } from "@/components/ui/button";
+import { LoadMoreButton } from "@/components/ui/load-more-button";
 import { siteConfig } from "@/config/site.config";
 import { TopicVoicesSection } from "@/features/bills/client/components/articles/topic-voices-section";
 import { NewPostBadge } from "@/features/new-posts/client/components/new-post-provider";
+import { getLoadMoreState, getNextVisibleCount } from "@/lib/utils/load-more";
 import type { BillPickupItem } from "../../shared/utils/build-bill-pickup-items";
 import {
   filterBillPickupItems,
@@ -106,6 +108,9 @@ function getSessionHref(
   return `/committees/${meetingPath}/${meetingId}/${sessionId}`;
 }
 
+const INITIAL_VISIBLE_COUNT = 6;
+const LOAD_MORE_STEP = 6;
+
 export function BillPickupsView({
   items,
   detailMode = false,
@@ -114,6 +119,7 @@ export function BillPickupsView({
   backLabel,
 }: Props) {
   const [activeCategory, setActiveCategory] = useState("すべて");
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_COUNT);
   const categories = [
     "子育て・教育",
     "安心・安全・防災",
@@ -121,6 +127,11 @@ export function BillPickupsView({
     "まちの仕組み・選挙",
   ];
   const filteredItems = filterBillPickupItems(items, activeCategory);
+  const { visibleItems, remainingCount } = getLoadMoreState(
+    filteredItems,
+    detailMode ? filteredItems.length : visibleCount,
+    LOAD_MORE_STEP
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -165,7 +176,10 @@ export function BillPickupsView({
                   type="button"
                   variant="ghost"
                   aria-pressed={activeCategory === category}
-                  onClick={() => setActiveCategory(category)}
+                  onClick={() => {
+                    setActiveCategory(category);
+                    setVisibleCount(INITIAL_VISIBLE_COUNT);
+                  }}
                   className={`h-auto rounded-full border px-4 py-2 text-sm font-semibold ${
                     category === "すべて"
                       ? activeCategory === category
@@ -189,170 +203,187 @@ export function BillPickupsView({
               このカテゴリの議案はありません。
             </p>
           ) : (
-            <ul className="flex flex-col gap-4">
-              {filteredItems.map((item) => {
-                const firstReference = item.references[0];
-                return (
-                  <li
-                    key={item.billId}
-                    className="overflow-hidden rounded-2xl border border-mirai-border bg-white shadow-sm"
-                  >
-                    <div className="p-6">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <NewPostBadge
-                          contentType="bills"
-                          contentId={item.billId}
-                          relatedPublications={item.relatedTopicArticleIds.map(
-                            (id) => ({
-                              contentType: "bill_articles",
-                              contentId: id,
-                            })
-                          )}
-                        />
-                        <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary-accent">
-                          {item.kind}
-                        </span>
-                        {item.status && getStatusLabel(item.status) && (
-                          <span
-                            className={`rounded-full px-3 py-1 text-xs font-bold ${getStatusBadgeClass(item.status)}`}
-                          >
-                            {getStatusLabel(item.status)}
-                          </span>
-                        )}
-                        {formatBillPickupNumber(
-                          firstReference.billNumber,
-                          firstReference.date
-                        ) && (
-                          <p className="text-sm text-mirai-text-muted">
-                            {formatBillPickupNumber(
-                              firstReference.billNumber,
-                              firstReference.date
+            <>
+              <ul className="flex flex-col gap-4">
+                {visibleItems.map((item) => {
+                  const firstReference = item.references[0];
+                  return (
+                    <li
+                      key={item.billId}
+                      className="overflow-hidden rounded-2xl border border-mirai-border bg-white shadow-sm"
+                    >
+                      <div className="p-6">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <NewPostBadge
+                            contentType="bills"
+                            contentId={item.billId}
+                            relatedPublications={item.relatedTopicArticleIds.map(
+                              (id) => ({
+                                contentType: "bill_articles",
+                                contentId: id,
+                              })
                             )}
+                          />
+                          <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary-accent">
+                            {item.kind}
+                          </span>
+                          {item.status && getStatusLabel(item.status) && (
+                            <span
+                              className={`rounded-full px-3 py-1 text-xs font-bold ${getStatusBadgeClass(item.status)}`}
+                            >
+                              {getStatusLabel(item.status)}
+                            </span>
+                          )}
+                          {formatBillPickupNumber(
+                            firstReference.billNumber,
+                            firstReference.date
+                          ) && (
+                            <p className="text-sm text-mirai-text-muted">
+                              {formatBillPickupNumber(
+                                firstReference.billNumber,
+                                firstReference.date
+                              )}
+                            </p>
+                          )}
+                        </div>
+                        <h2 className="mt-2 text-xl font-bold leading-snug text-mirai-text group-hover:text-primary-accent">
+                          {detailMode && detailTitle
+                            ? detailTitle
+                            : getBillPickupHeading(
+                                firstReference.billName,
+                                item.description,
+                                item.relatedTopicTitles,
+                                item.title
+                              )}
+                        </h2>
+                        {getBillPickupHeading(
+                          firstReference.billName,
+                          item.description,
+                          item.relatedTopicTitles,
+                          item.title
+                        ) !== firstReference.billName && (
+                          <p className="mt-1 text-xs text-mirai-text-muted">
+                            正式名称：{firstReference.billName}
                           </p>
                         )}
-                      </div>
-                      <h2 className="mt-2 text-xl font-bold leading-snug text-mirai-text group-hover:text-primary-accent">
-                        {detailMode && detailTitle
-                          ? detailTitle
-                          : getBillPickupHeading(
-                              firstReference.billName,
-                              item.description,
-                              item.relatedTopicTitles,
-                              item.title
-                            )}
-                      </h2>
-                      {getBillPickupHeading(
-                        firstReference.billName,
-                        item.description,
-                        item.relatedTopicTitles,
-                        item.title
-                      ) !== firstReference.billName && (
-                        <p className="mt-1 text-xs text-mirai-text-muted">
-                          正式名称：{firstReference.billName}
-                        </p>
-                      )}
-                      {item.categories.length > 0 && (
-                        <div className="mt-3 flex flex-wrap gap-2">
-                          {item.categories.map((category) => (
-                            <span
-                              key={category}
-                              className={`rounded-full border px-3 py-1 text-xs font-medium ${getCategoryTagClass(category)}`}
-                            >
-                              {category}
+                        {item.categories.length > 0 && (
+                          <div className="mt-3 flex flex-wrap gap-2">
+                            {item.categories.map((category) => (
+                              <span
+                                key={category}
+                                className={`rounded-full border px-3 py-1 text-xs font-medium ${getCategoryTagClass(category)}`}
+                              >
+                                {category}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                        {item.description ? (
+                          <p className="mt-3 text-sm leading-relaxed text-mirai-text-secondary">
+                            <span className="line-clamp-3">
+                              {item.description}
                             </span>
-                          ))}
+                            {!detailMode && (
+                              <>
+                                {" "}
+                                <Link
+                                  href={`/committees/bill-pickups/${item.billId}`}
+                                  className="inline-flex items-center gap-0.5 text-sm font-semibold text-primary-accent hover:underline"
+                                >
+                                  詳細を見る
+                                  <Link2
+                                    aria-hidden="true"
+                                    className="size-3.5"
+                                  />
+                                </Link>
+                              </>
+                            )}
+                          </p>
+                        ) : (
+                          !detailMode && (
+                            <Link
+                              href={`/committees/bill-pickups/${item.billId}`}
+                              className="mt-3 inline-flex items-center gap-0.5 text-sm font-semibold text-primary-accent hover:underline"
+                            >
+                              詳細を見る
+                              <Link2 aria-hidden="true" className="size-3.5" />
+                            </Link>
+                          )
+                        )}
+                        {item.updatedAt && (
+                          <p className="mt-3 text-xs text-mirai-text-muted">
+                            更新日：{formatUpdatedDate(item.updatedAt)}
+                          </p>
+                        )}
+                        <p className="mt-3 text-xs text-mirai-text-muted">
+                          関連する議事録 {item.references.length}件
+                        </p>
+                      </div>
+
+                      <ul className="space-y-2 border-t border-mirai-border px-6 py-4">
+                        {item.references.map((reference) => (
+                          <li
+                            key={`${reference.meetingId}-${reference.sessionId}-${reference.billNumber}-${reference.billName}`}
+                          >
+                            <Link
+                              href={getSessionHref(
+                                reference.meetingType,
+                                reference.meetingId,
+                                reference.sessionId
+                              )}
+                              className="inline-flex flex-wrap items-center gap-1.5 text-sm text-primary-accent hover:underline"
+                            >
+                              <CalendarDays
+                                aria-hidden="true"
+                                className="size-4"
+                              />
+                              <span>{reference.meetingTitle}</span>
+                              {reference.date && (
+                                <span>（{formatDate(reference.date)}）</span>
+                              )}
+                              {reference.billNumber && (
+                                <span>{reference.billNumber}</span>
+                              )}
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+
+                      <TopicVoicesSection
+                        articleId={item.billId}
+                        voices={item.voices ?? []}
+                      />
+
+                      {item.hasInterview && siteConfig.features.aiInterview && (
+                        <div className="px-6 py-4">
+                          <Link
+                            href={`/bills/${item.billId}/interview`}
+                            className="block w-full rounded-lg bg-brand py-2 text-center text-sm font-semibold text-white transition hover:opacity-90"
+                          >
+                            💬 {siteConfig.interviewTone.talkButtonLabel}
+                          </Link>
                         </div>
                       )}
-                      {item.description ? (
-                        <p className="mt-3 text-sm leading-relaxed text-mirai-text-secondary">
-                          <span className="line-clamp-3">
-                            {item.description}
-                          </span>
-                          {!detailMode && (
-                            <>
-                              {" "}
-                              <Link
-                                href={`/committees/bill-pickups/${item.billId}`}
-                                className="inline-flex items-center gap-0.5 text-sm font-semibold text-primary-accent hover:underline"
-                              >
-                                詳細を見る
-                                <Link2
-                                  aria-hidden="true"
-                                  className="size-3.5"
-                                />
-                              </Link>
-                            </>
-                          )}
-                        </p>
-                      ) : (
-                        !detailMode && (
-                          <Link
-                            href={`/committees/bill-pickups/${item.billId}`}
-                            className="mt-3 inline-flex items-center gap-0.5 text-sm font-semibold text-primary-accent hover:underline"
-                          >
-                            詳細を見る
-                            <Link2 aria-hidden="true" className="size-3.5" />
-                          </Link>
-                        )
-                      )}
-                      {item.updatedAt && (
-                        <p className="mt-3 text-xs text-mirai-text-muted">
-                          更新日：{formatUpdatedDate(item.updatedAt)}
-                        </p>
-                      )}
-                      <p className="mt-3 text-xs text-mirai-text-muted">
-                        関連する議事録 {item.references.length}件
-                      </p>
-                    </div>
-
-                    <ul className="space-y-2 border-t border-mirai-border px-6 py-4">
-                      {item.references.map((reference) => (
-                        <li
-                          key={`${reference.meetingId}-${reference.sessionId}-${reference.billNumber}-${reference.billName}`}
-                        >
-                          <Link
-                            href={getSessionHref(
-                              reference.meetingType,
-                              reference.meetingId,
-                              reference.sessionId
-                            )}
-                            className="inline-flex flex-wrap items-center gap-1.5 text-sm text-primary-accent hover:underline"
-                          >
-                            <CalendarDays
-                              aria-hidden="true"
-                              className="size-4"
-                            />
-                            <span>{reference.meetingTitle}</span>
-                            {reference.date && (
-                              <span>（{formatDate(reference.date)}）</span>
-                            )}
-                            {reference.billNumber && (
-                              <span>{reference.billNumber}</span>
-                            )}
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-
-                    <TopicVoicesSection
-                      articleId={item.billId}
-                      voices={item.voices ?? []}
-                    />
-
-                    {item.hasInterview && siteConfig.features.aiInterview && (
-                      <div className="px-6 py-4">
-                        <Link
-                          href={`/bills/${item.billId}/interview`}
-                          className="block w-full rounded-lg bg-brand py-2 text-center text-sm font-semibold text-white transition hover:opacity-90"
-                        >
-                          💬 {siteConfig.interviewTone.talkButtonLabel}
-                        </Link>
-                      </div>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+                    </li>
+                  );
+                })}
+              </ul>
+              {!detailMode && (
+                <LoadMoreButton
+                  remainingCount={remainingCount}
+                  onClick={() =>
+                    setVisibleCount((count) =>
+                      getNextVisibleCount(
+                        count,
+                        LOAD_MORE_STEP,
+                        filteredItems.length
+                      )
+                    )
+                  }
+                  className="flex justify-center"
+                />
+              )}
+            </>
           )}
         </>
       )}

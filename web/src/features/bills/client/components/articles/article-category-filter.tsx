@@ -3,6 +3,9 @@
 import { useState } from "react";
 import { PhotoBackground } from "@/components/layouts/photo-background";
 import { Button } from "@/components/ui/button";
+import { LoadMoreButton } from "@/components/ui/load-more-button";
+import { siteConfig } from "@/config/site.config";
+import { getLoadMoreState, getNextVisibleCount } from "@/lib/utils/load-more";
 import type { BillArticle } from "../../../shared/types";
 import {
   ARTICLE_CATEGORIES,
@@ -10,18 +13,26 @@ import {
   filterArticlesByCategory,
 } from "../../../shared/utils/article-category";
 import { ArticleAccordionCard } from "./article-accordion-card";
-import { siteConfig } from "@/config/site.config";
 
 interface ArticleCategoryFilterProps {
   articles: BillArticle[];
 }
+
+const INITIAL_VISIBLE_COUNT = 5;
+const LOAD_MORE_STEP = 5;
 
 export function ArticleCategoryFilter({
   articles,
 }: ArticleCategoryFilterProps) {
   const [selectedCategory, setSelectedCategory] =
     useState<ArticleCategoryValue>("すべて");
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_COUNT);
   const filteredArticles = filterArticlesByCategory(articles, selectedCategory);
+  const { visibleItems, remainingCount } = getLoadMoreState(
+    filteredArticles,
+    visibleCount,
+    LOAD_MORE_STEP
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -48,7 +59,10 @@ export function ArticleCategoryFilter({
                 variant="outline"
                 size="sm"
                 aria-pressed={isSelected}
-                onClick={() => setSelectedCategory(category)}
+                onClick={() => {
+                  setSelectedCategory(category);
+                  setVisibleCount(INITIAL_VISIBLE_COUNT);
+                }}
                 className={`h-auto min-h-9 whitespace-normal rounded-md px-3 py-2 text-sm font-medium ${
                   isSelected
                     ? "border-brand bg-brand-light text-mirai-text"
@@ -63,9 +77,22 @@ export function ArticleCategoryFilter({
       </header>
       {filteredArticles.length > 0 ? (
         <div className="flex flex-col gap-4">
-          {filteredArticles.map((article) => (
+          {visibleItems.map((article) => (
             <ArticleAccordionCard key={article.id} article={article} />
           ))}
+          <LoadMoreButton
+            remainingCount={remainingCount}
+            onClick={() =>
+              setVisibleCount((count) =>
+                getNextVisibleCount(
+                  count,
+                  LOAD_MORE_STEP,
+                  filteredArticles.length
+                )
+              )
+            }
+            className="mt-2 flex justify-center"
+          />
         </div>
       ) : (
         <p className="py-8 text-center text-sm text-mirai-text-secondary">

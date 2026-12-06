@@ -1,9 +1,14 @@
+"use client";
+
 import { buildSessionPath } from "@mirai-gikai/shared/meetings/session-path";
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
+import { LoadMoreButton } from "@/components/ui/load-more-button";
 import { siteConfig } from "@/config/site.config";
 import { NewPostBadge } from "@/features/new-posts/client/components/new-post-provider";
 import { formatDateJST } from "@/lib/utils/date";
+import { getLoadMoreState, getNextVisibleCount } from "@/lib/utils/load-more";
 import type {
   PoliticianDiscussion,
   SpeechHighlight,
@@ -16,12 +21,30 @@ type PoliticianSpeechSectionProps = {
   isPreview: boolean;
 };
 
+const INITIAL_VISIBLE_COUNT = 5;
+const LOAD_MORE_STEP = 5;
+
 export function PoliticianSpeechSection({
   highlights,
   discussions,
   invalidCount,
   isPreview,
 }: PoliticianSpeechSectionProps) {
+  const [visibleHighlightsCount, setVisibleHighlightsCount] = useState(
+    INITIAL_VISIBLE_COUNT
+  );
+  const [visibleDiscussionsCount, setVisibleDiscussionsCount] = useState(
+    INITIAL_VISIBLE_COUNT
+  );
+  const {
+    visibleItems: visibleHighlights,
+    remainingCount: remainingHighlightsCount,
+  } = getLoadMoreState(highlights, visibleHighlightsCount, LOAD_MORE_STEP);
+  const {
+    visibleItems: visibleDiscussions,
+    remainingCount: remainingDiscussionsCount,
+  } = getLoadMoreState(discussions, visibleDiscussionsCount, LOAD_MORE_STEP);
+
   return (
     <section className="pt-7">
       <h2 className="text-lg font-bold text-mirai-text">議会での発言</h2>
@@ -46,48 +69,62 @@ export function PoliticianSpeechSection({
       ) : (
         <>
           {highlights.length > 0 && (
-            <ul className="mt-4 space-y-4">
-              {highlights.map((highlight) => (
-                <li
-                  key={highlight.id}
-                  className="rounded-xl border border-mirai-border bg-mirai-surface p-4 sm:p-5"
-                >
-                  <article>
-                    <h3 className="font-bold text-mirai-text">
-                      {!isPreview && (
-                        <NewPostBadge
-                          contentType="politician_speech_highlights"
-                          contentId={highlight.id}
-                        />
+            <>
+              <ul className="mt-4 space-y-4">
+                {visibleHighlights.map((highlight) => (
+                  <li
+                    key={highlight.id}
+                    className="rounded-xl border border-mirai-border bg-mirai-surface p-4 sm:p-5"
+                  >
+                    <article>
+                      <h3 className="font-bold text-mirai-text">
+                        {!isPreview && (
+                          <NewPostBadge
+                            contentType="politician_speech_highlights"
+                            contentId={highlight.id}
+                          />
+                        )}
+                        {highlight.title}
+                      </h3>
+                      <blockquote className="mt-3 whitespace-pre-line border-l-2 border-brand-accent pl-3 text-sm leading-7 text-mirai-text">
+                        「{highlight.quote}」
+                      </blockquote>
+                      {highlight.context && (
+                        <p className="mt-3 whitespace-pre-line text-sm leading-6 text-mirai-text-secondary">
+                          補足：{highlight.context}
+                        </p>
                       )}
-                      {highlight.title}
-                    </h3>
-                    <blockquote className="mt-3 whitespace-pre-line border-l-2 border-brand-accent pl-3 text-sm leading-7 text-mirai-text">
-                      「{highlight.quote}」
-                    </blockquote>
-                    {highlight.context && (
-                      <p className="mt-3 whitespace-pre-line text-sm leading-6 text-mirai-text-secondary">
-                        補足：{highlight.context}
+                      <p className="mt-3 text-xs text-mirai-text-secondary">
+                        {highlight.meetingTitle}・
+                        {formatDateJST(highlight.meetingDate)}
                       </p>
-                    )}
-                    <p className="mt-3 text-xs text-mirai-text-secondary">
-                      {highlight.meetingTitle}・
-                      {formatDateJST(highlight.meetingDate)}
-                    </p>
-                    <Link
-                      href={buildSessionPath({
-                        meeting_type: highlight.meetingType,
-                        meeting_id: highlight.meetingId,
-                        session_id: highlight.sessionId,
-                      })}
-                      className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-mirai-text underline decoration-brand underline-offset-4 hover:decoration-mirai-text"
-                    >
-                      この議事録を見る <span aria-hidden="true">→</span>
-                    </Link>
-                  </article>
-                </li>
-              ))}
-            </ul>
+                      <Link
+                        href={buildSessionPath({
+                          meeting_type: highlight.meetingType,
+                          meeting_id: highlight.meetingId,
+                          session_id: highlight.sessionId,
+                        })}
+                        className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-mirai-text underline decoration-brand underline-offset-4 hover:decoration-mirai-text"
+                      >
+                        この議事録を見る <span aria-hidden="true">→</span>
+                      </Link>
+                    </article>
+                  </li>
+                ))}
+              </ul>
+              <LoadMoreButton
+                remainingCount={remainingHighlightsCount}
+                onClick={() =>
+                  setVisibleHighlightsCount((count) =>
+                    getNextVisibleCount(
+                      count,
+                      LOAD_MORE_STEP,
+                      highlights.length
+                    )
+                  )
+                }
+              />
+            </>
           )}
           {discussions.length > 0 && (
             <div className={highlights.length > 0 ? "mt-6" : ""}>
@@ -97,7 +134,7 @@ export function PoliticianSpeechSection({
                 </h3>
               )}
               <ul className="mt-4 divide-y divide-mirai-border">
-                {discussions.map((discussion) => (
+                {visibleDiscussions.map((discussion) => (
                   <li key={discussion.id} className="py-4">
                     <Link
                       href={`/bills/${discussion.bills?.id}`}
@@ -124,6 +161,18 @@ export function PoliticianSpeechSection({
                   </li>
                 ))}
               </ul>
+              <LoadMoreButton
+                remainingCount={remainingDiscussionsCount}
+                onClick={() =>
+                  setVisibleDiscussionsCount((count) =>
+                    getNextVisibleCount(
+                      count,
+                      LOAD_MORE_STEP,
+                      discussions.length
+                    )
+                  )
+                }
+              />
             </div>
           )}
         </>

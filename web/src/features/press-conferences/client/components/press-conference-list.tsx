@@ -2,15 +2,28 @@
 
 import { ArrowRight, CalendarDays, Megaphone } from "lucide-react";
 import Link from "next/link";
-import { NewPostBadge } from "@/features/new-posts/client/components/new-post-provider";
-import type { PressConference } from "../../shared/types";
+import { useState } from "react";
+import { LoadMoreButton } from "@/components/ui/load-more-button";
 import { siteConfig } from "@/config/site.config";
+import { NewPostBadge } from "@/features/new-posts/client/components/new-post-provider";
+import { getLoadMoreState, getNextVisibleCount } from "@/lib/utils/load-more";
+import type { PressConference } from "../../shared/types";
 
 type Props = {
   pressConferences: PressConference[];
 };
 
+const INITIAL_VISIBLE_COUNT = 6;
+const LOAD_MORE_STEP = 6;
+
 export function PressConferenceList({ pressConferences }: Props) {
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_COUNT);
+  const { visibleItems, remainingCount } = getLoadMoreState(
+    pressConferences,
+    visibleCount,
+    LOAD_MORE_STEP
+  );
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
@@ -27,7 +40,7 @@ export function PressConferenceList({ pressConferences }: Props) {
       </div>
 
       <div className="flex flex-col gap-3">
-        {pressConferences.map((pc) => {
+        {visibleItems.map((pc) => {
           const announcements = pc.items.filter(
             (item) => item.itemType === "announcement"
           );
@@ -94,6 +107,16 @@ export function PressConferenceList({ pressConferences }: Props) {
           );
         })}
       </div>
+
+      <LoadMoreButton
+        remainingCount={remainingCount}
+        onClick={() =>
+          setVisibleCount((count) =>
+            getNextVisibleCount(count, LOAD_MORE_STEP, pressConferences.length)
+          )
+        }
+        className="flex justify-center"
+      />
     </div>
   );
 }
