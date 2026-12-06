@@ -6,6 +6,8 @@ import { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { LoadMoreButton } from "@/components/ui/load-more-button";
+import { getLoadMoreState, getNextVisibleCount } from "@/lib/utils/load-more";
 import {
   collectQuestionTags,
   filterQuestionsByTag,
@@ -69,6 +71,9 @@ function ExchangeBubble({
   );
 }
 
+const INITIAL_VISIBLE_COUNT = 9;
+const LOAD_MORE_STEP = 9;
+
 export function GeneralQuestionsBrowser({
   questions,
   initialSelectedId = null,
@@ -77,6 +82,7 @@ export function GeneralQuestionsBrowser({
   initialSelectedId?: string | null;
 }) {
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_COUNT);
   const [selectedId, setSelectedId] = useState<string | null>(
     initialSelectedId
   );
@@ -84,6 +90,11 @@ export function GeneralQuestionsBrowser({
 
   const tags = collectQuestionTags(questions);
   const filteredQuestions = filterQuestionsByTag(questions, selectedTag);
+  const { visibleItems: visibleQuestions, remainingCount } = getLoadMoreState(
+    filteredQuestions,
+    visibleCount,
+    LOAD_MORE_STEP
+  );
   const activeQuestion = selectedId
     ? (questions.find((q) => q.id === selectedId) ?? null)
     : null;
@@ -199,7 +210,10 @@ export function GeneralQuestionsBrowser({
           type="button"
           size="sm"
           variant={selectedTag === null ? "default" : "outline"}
-          onClick={() => setSelectedTag(null)}
+          onClick={() => {
+            setSelectedTag(null);
+            setVisibleCount(INITIAL_VISIBLE_COUNT);
+          }}
         >
           すべて ({questions.length})
         </Button>
@@ -209,9 +223,10 @@ export function GeneralQuestionsBrowser({
             type="button"
             size="sm"
             variant={selectedTag === tag ? "default" : "outline"}
-            onClick={() =>
-              setSelectedTag((current) => (current === tag ? null : tag))
-            }
+            onClick={() => {
+              setSelectedTag((current) => (current === tag ? null : tag));
+              setVisibleCount(INITIAL_VISIBLE_COUNT);
+            }}
           >
             {tag} ({count})
           </Button>
@@ -222,7 +237,7 @@ export function GeneralQuestionsBrowser({
         aria-label="質問者一覧"
         className="grid gap-4 md:grid-cols-2 lg:grid-cols-3"
       >
-        {filteredQuestions.map((question) => (
+        {visibleQuestions.map((question) => (
           <Button
             key={question.id}
             type="button"
@@ -280,6 +295,16 @@ export function GeneralQuestionsBrowser({
           </Button>
         ))}
       </section>
+
+      <LoadMoreButton
+        remainingCount={remainingCount}
+        onClick={() =>
+          setVisibleCount((count) =>
+            getNextVisibleCount(count, LOAD_MORE_STEP, filteredQuestions.length)
+          )
+        }
+        className="flex justify-center"
+      />
     </div>
   );
 }
