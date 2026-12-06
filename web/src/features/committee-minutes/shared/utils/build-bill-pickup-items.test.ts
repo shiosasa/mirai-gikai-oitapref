@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { siteConfig } from "@/config/site.config";
 import {
   addBillPickupCategories,
   addBillPickupTagCategories,
@@ -9,9 +10,9 @@ import {
   formatBillPickupNumber,
   getBillPickupHeading,
   getBillPickupKind,
+  sortBillPickupItemsByLatestReferenceDate,
   sortBillPickupItemsByUpdatedAt,
 } from "./build-bill-pickup-items";
-import { siteConfig } from "@/config/site.config";
 
 describe("buildBillPickupItems", () => {
   it("only lists bill detail pages linked from minutes", () => {
@@ -516,5 +517,59 @@ describe("sortBillPickupItemsByUpdatedAt", () => {
       item("b", "2026-10-10T00:00:00Z"),
     ]);
     expect(sorted.map((entry) => entry.billId)).toEqual(["a", "b"]);
+  });
+});
+
+describe("sortBillPickupItemsByLatestReferenceDate", () => {
+  const item = (
+    billId: string,
+    refDates: string[],
+    updatedAt: string | null = null
+  ) => ({
+    billId,
+    title: null,
+    description: null,
+    kind: "法案" as const,
+    updatedAt,
+    status: null,
+    categories: [],
+    relatedTopicArticleIds: [],
+    relatedTopicTitles: [],
+    references: refDates.map((date, idx) => ({
+      meetingId: idx + 1,
+      meetingTitle: "本会議",
+      meetingType: "本会議",
+      sessionId: idx + 1,
+      date,
+      billNumber: null,
+      billName: billId,
+      description: null,
+    })),
+  });
+
+  it("sorts by latest reference date descending, regardless of updatedAt", () => {
+    const sorted = sortBillPickupItemsByLatestReferenceDate([
+      item("session1", ["2026-03-26"], "2026-12-06T00:00:00Z"),
+      item("session3", ["2026-09-03", "2026-09-24"], "2026-12-05T00:00:00Z"),
+      item("session2", ["2026-06-26"], "2026-12-05T12:00:00Z"),
+      item("undated", [], "2026-12-06T01:00:00Z"),
+    ]);
+    expect(sorted.map((entry) => entry.billId)).toEqual([
+      "session3",
+      "session2",
+      "session1",
+      "undated",
+    ]);
+  });
+
+  it("breaks ties on the same reference date using updatedAt descending", () => {
+    const sorted = sortBillPickupItemsByLatestReferenceDate([
+      item("older-edit", ["2026-09-24"], "2026-12-05T00:00:00Z"),
+      item("newer-edit", ["2026-09-24"], "2026-12-06T00:00:00Z"),
+    ]);
+    expect(sorted.map((entry) => entry.billId)).toEqual([
+      "newer-edit",
+      "older-edit",
+    ]);
   });
 });
