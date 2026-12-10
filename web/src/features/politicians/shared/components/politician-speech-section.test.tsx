@@ -36,6 +36,8 @@ describe("PoliticianSpeechSection", () => {
       />
     );
     expect(html).toContain("令和8年からの記録をもとに掲載しています");
+    expect(html).toContain("読みやすさと公平性の両立のため");
+    expect(html).toContain("暮らしや日常に身近な発言");
     expect(html).toContain("関連する発言はまだ掲載されていません。");
   });
 

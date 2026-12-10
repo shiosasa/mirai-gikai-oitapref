@@ -52,6 +52,12 @@ export function PoliticianSpeechSection({
         {siteConfig.records.since}からの記録をもとに掲載しています（
         {siteConfig.records.before}の記録は掲載していません）。
       </p>
+      <p className="mt-3 rounded-lg border border-mirai-border bg-mirai-surface p-3 text-xs leading-relaxed text-mirai-text-secondary">
+        ※
+        読みやすさと公平性の両立のため、すべての発言を網羅するのではなく、会期ごとに「
+        {siteConfig.residentShortLabel}
+        の暮らしや日常に身近な発言」を同じ基準でAI抽出し、特定の会派や議員に偏らないようバランスを考慮しながら順次掲載しています。
+      </p>
       {isPreview && highlights.length > 0 && (
         <p className="mt-2 text-sm text-mirai-text-secondary">
           以下は掲載前の見本です。
