@@ -39,6 +39,11 @@ export default async function GeneralQuestionsPage({
             {siteConfig.municipalityKind}
             が答えた内容（一般質問）をわかりやすくまとめました。気になるカードを選ぶと、詳しいやりとりや関連する議事録、議員のプロフィールを確認できます。
           </p>
+          <p className="rounded-lg border border-mirai-border bg-mirai-surface p-3 text-xs leading-relaxed text-mirai-text-secondary">
+            ※
+            すべての発言を網羅すると情報量が膨大になり読みづらくなるため、現在は「子育て・教育」「安心・安全・防災」「まちづくり・暮らし」「まちの仕組み・選挙」のテーマに当てはまる質問を同じ基準でAI抽出し、順次掲載しています（
+            {siteConfig.records.since}からの記録を対象としています）。
+          </p>
         </header>
         {questions.length > 0 ? (
           <GeneralQuestionsBrowser

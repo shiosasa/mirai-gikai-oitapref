@@ -65,6 +65,10 @@ export function PoliticianGeneralQuestionsSection({ generalQuestions }: Props) {
         <MessageSquare aria-hidden="true" className="size-5 text-primary" />
         一般質問（一問一答）
       </h2>
+      <p className="mt-3 rounded-lg border border-mirai-border bg-mirai-surface p-3 text-xs leading-relaxed text-mirai-text-secondary">
+        ※
+        全発言を網羅するものではなく、「子育て・教育」「安心・安全・防災」「まちづくり・暮らし」「まちの仕組み・選挙」のテーマに当てはまるものを同じ基準でAI抽出し、順次掲載しています。
+      </p>
       <div className="mt-4 space-y-3">
         {visibleItems.map((item) => (
           <Link
