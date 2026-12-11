@@ -1,5 +1,6 @@
 import "./globals.css";
 import { buildThemeCss } from "@mirai-gikai/shared/homepage/brand-palette";
+import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import { Lexend_Giga, Noto_Sans_JP } from "next/font/google";
 import NextTopLoader from "nextjs-toploader";
@@ -103,6 +104,7 @@ export default async function RootLayout({
         <SiteAppearanceProvider value={appearance}>
           <NewPostProvider>{children}</NewPostProvider>
         </SiteAppearanceProvider>
+        <Analytics />
       </body>
     </html>
   );
