@@ -43,6 +43,29 @@ function getYear(value: string | null | undefined): number | null {
   return year ? Number(year[1]) : null;
 }
 
+function resolveExplicitBillId(
+  sessionBill: SessionBill,
+  publishedBillById: Map<string, PublishedBill>,
+  sessionYear: number | null
+): string | null {
+  const explicitId = sessionBill.billId?.trim();
+  if (!explicitId) return null;
+  const candidate = publishedBillById.get(explicitId);
+  if (!candidate) return null;
+  const candidateYear =
+    getYear(candidate.bill_number) ??
+    getYear(candidate.sessionName) ??
+    getYear(candidate.sessionStartDate);
+  if (
+    sessionYear !== null &&
+    candidateYear !== null &&
+    candidateYear !== sessionYear
+  ) {
+    return null;
+  }
+  return candidate.id;
+}
+
 export function linkSessionBills(
   sessionBills: SessionBill[],
   publishedBills: PublishedBill[],
@@ -52,6 +75,9 @@ export function linkSessionBills(
   _topicReferences: TopicBillReference[] = [],
   meetingTerm?: string
 ): SessionBill[] {
+  const publishedBillById = new Map(
+    publishedBills.map((bill) => [bill.id, bill])
+  );
   const meetingYear =
     getYear(sessionName) ?? getYear(meetingTerm) ?? getYear(sessionDate);
 
@@ -119,7 +145,7 @@ export function linkSessionBills(
 
       return {
         ...sessionBill,
-        billId: null,
+        billId: resolveExplicitBillId(sessionBill, publishedBillById, year),
       };
     }
 
@@ -145,7 +171,10 @@ export function linkSessionBills(
 
     return {
       ...sessionBill,
-      billId: nameMatches.length === 1 ? nameMatches[0].id : null,
+      billId:
+        nameMatches.length === 1
+          ? nameMatches[0].id
+          : resolveExplicitBillId(sessionBill, publishedBillById, year),
     };
   });
 }
