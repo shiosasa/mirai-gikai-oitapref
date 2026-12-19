@@ -16,12 +16,16 @@ describe("electionSettingSchema", () => {
       early_voting_end: "2027-04-03",
       voting_date: "2027-04-04",
       policy_note: "掲載ルール",
+      issue_fields: [{ key: "dx", label: "行財政・DX" }],
     });
 
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.data.notice_date).toBeNull();
       expect(result.data.voting_date).toBe("2027-04-04");
+      expect(result.data.issue_fields).toEqual([
+        { key: "dx", label: "行財政・DX" },
+      ]);
     }
   });
 
@@ -52,6 +56,9 @@ describe("electionCandidateSchema", () => {
       policy_tags: ["子育て支援", "防災"],
       avatar_url: "",
       social_links: [{ type: "x", url: "https://x.com/oita", label: "X" }],
+      source_category: "gazette",
+      gazette_url: "https://example.com/gazette.pdf",
+      gazette_published_at: "2027-03-28",
       press_summary: "出馬会見での主な説明。",
       press_sources: [
         {

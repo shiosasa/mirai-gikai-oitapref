@@ -11,6 +11,42 @@ export const ELECTION_CONTACT_STATUSES = [
 export type ElectionContactStatus =
   (typeof ELECTION_CONTACT_STATUSES)[number];
 
+export const ELECTION_SOURCE_CATEGORIES = [
+  {
+    value: "press",
+    label: "報道・会見ベース",
+    aiLabel: "報道・会見をもとにAIで整理",
+    plainLabel: "報道・会見情報",
+  },
+  {
+    value: "gazette",
+    label: "選挙公報ベース",
+    aiLabel: "選挙公報（公式）をもとにAIで整理",
+    plainLabel: "選挙公報（公式）情報",
+  },
+  {
+    value: "hybrid",
+    label: "併用（公報優先）",
+    aiLabel: "選挙公報・報道をもとにAIで整理",
+    plainLabel: "選挙公報・報道情報",
+  },
+] as const;
+
+export type ElectionSourceCategory =
+  (typeof ELECTION_SOURCE_CATEGORIES)[number]["value"];
+
+export type ElectionIssueField = {
+  key: string;
+  label: string;
+};
+
+export const DEFAULT_ELECTION_ISSUE_FIELDS: readonly ElectionIssueField[] = [
+  { key: "childcare_education", label: "子育て・教育" },
+  { key: "medical_welfare", label: "医療・福祉" },
+  { key: "industry_tourism", label: "産業・農林水産・観光" },
+  { key: "infrastructure_disaster", label: "交通・防災・県土整備" },
+] as const;
+
 export const ELECTION_SOCIAL_LINK_TYPES = [
   { type: "official", label: "公式サイト" },
   { type: "x", label: "X" },

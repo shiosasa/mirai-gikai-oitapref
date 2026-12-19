@@ -2,6 +2,7 @@ import {
   ELECTION_CANDIDATE_STATUSES,
   ELECTION_CONTACT_STATUSES,
   ELECTION_SOCIAL_LINK_TYPES,
+  ELECTION_SOURCE_CATEGORIES,
 } from "@mirai-gikai/shared/elections/election-constants";
 import { isValidHttpUrl } from "@mirai-gikai/shared/elections/election-utils";
 import { z } from "zod";
@@ -28,6 +29,18 @@ const optionalHttpUrlSchema = z
   .nullable()
   .optional();
 
+export const issueFieldSchema = z.object({
+  key: z
+    .string()
+    .trim()
+    .min(1, "争点キーを入力してください")
+    .regex(
+      /^[a-z0-9_]+$/,
+      "争点キーは半角英小文字・数字・アンダースコアのみ使用できます"
+    ),
+  label: z.string().trim().min(1, "争点ラベルを入力してください"),
+});
+
 export const electionSettingSchema = z.object({
   id: z.string().uuid().optional(),
   slug: z
@@ -46,7 +59,13 @@ export const electionSettingSchema = z.object({
   early_voting_end: optionalDateSchema,
   voting_date: optionalDateSchema,
   policy_note: z.string().trim(),
+  issue_fields: z.array(issueFieldSchema).default([]),
 });
+
+const sourceCategories = ELECTION_SOURCE_CATEGORIES.map((c) => c.value) as [
+  (typeof ELECTION_SOURCE_CATEGORIES)[number]["value"],
+  ...(typeof ELECTION_SOURCE_CATEGORIES)[number]["value"][],
+];
 
 const socialLinkTypes = ELECTION_SOCIAL_LINK_TYPES.map((item) => item.type) as [
   (typeof ELECTION_SOCIAL_LINK_TYPES)[number]["type"],
@@ -97,6 +116,9 @@ export const electionCandidateSchema = z.object({
   policy_tags: z.array(z.string().trim().min(1)),
   avatar_url: optionalHttpUrlSchema,
   social_links: z.array(socialLinkSchema),
+  source_category: z.enum(sourceCategories).default("press"),
+  gazette_url: optionalHttpUrlSchema,
+  gazette_published_at: optionalDateSchema,
   press_summary: z.string().trim(),
   press_sources: z.array(pressSourceSchema),
   is_ai_summarized: z.boolean(),
@@ -105,6 +127,14 @@ export const electionCandidateSchema = z.object({
   direct_headline: z.string().trim(),
   direct_answers: z.record(z.string(), z.string()),
   answered_at: optionalDateSchema,
+  official_url: optionalHttpUrlSchema,
+  sns_url: optionalHttpUrlSchema,
+  source_note: z
+    .string()
+    .trim()
+    .transform((v) => (v === "" ? null : v))
+    .nullable()
+    .optional(),
   is_published: z.boolean(),
 });
 

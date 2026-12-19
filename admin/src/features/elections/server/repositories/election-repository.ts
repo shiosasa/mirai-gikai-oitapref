@@ -3,8 +3,10 @@ import {
   normalizeAnswerRecord,
   normalizeCandidateStatus,
   normalizeContactStatus,
+  normalizeIssueFields,
   normalizePressSources,
   normalizeSocialLinks,
+  normalizeSourceCategory,
   sortCandidatesByKana,
 } from "@mirai-gikai/shared/elections/election-utils";
 import { createAdminClient } from "@mirai-gikai/supabase";
@@ -16,6 +18,28 @@ import type {
   ElectionCandidateInput,
   ElectionSettingInput,
 } from "../../shared/utils/election-validation";
+
+function mapSettingRow(row: Record<string, unknown>): AdminElectionSetting {
+  return {
+    id: String(row.id),
+    slug: String(row.slug ?? ""),
+    title: String(row.title ?? ""),
+    is_published: Boolean(row.is_published),
+    show_on_top: Boolean(row.show_on_top),
+    notice_date: typeof row.notice_date === "string" ? row.notice_date : null,
+    early_voting_start:
+      typeof row.early_voting_start === "string"
+        ? row.early_voting_start
+        : null,
+    early_voting_end:
+      typeof row.early_voting_end === "string" ? row.early_voting_end : null,
+    voting_date: typeof row.voting_date === "string" ? row.voting_date : null,
+    policy_note: String(row.policy_note ?? ""),
+    issue_fields: normalizeIssueFields(row.issue_fields),
+    created_at: String(row.created_at ?? ""),
+    updated_at: String(row.updated_at ?? ""),
+  };
+}
 
 function mapCandidateRow(row: Record<string, unknown>): AdminElectionCandidate {
   return {
@@ -34,6 +58,12 @@ function mapCandidateRow(row: Record<string, unknown>): AdminElectionCandidate {
       : [],
     avatar_url: typeof row.avatar_url === "string" ? row.avatar_url : null,
     social_links: normalizeSocialLinks(row.social_links),
+    source_category: normalizeSourceCategory(row.source_category),
+    gazette_url: typeof row.gazette_url === "string" ? row.gazette_url : null,
+    gazette_published_at:
+      typeof row.gazette_published_at === "string"
+        ? row.gazette_published_at
+        : null,
     press_summary: String(row.press_summary ?? ""),
     press_sources: normalizePressSources(row.press_sources),
     is_ai_summarized: Boolean(row.is_ai_summarized),
@@ -42,6 +72,10 @@ function mapCandidateRow(row: Record<string, unknown>): AdminElectionCandidate {
     direct_headline: String(row.direct_headline ?? ""),
     direct_answers: normalizeAnswerRecord(row.direct_answers),
     answered_at: typeof row.answered_at === "string" ? row.answered_at : null,
+    official_url:
+      typeof row.official_url === "string" ? row.official_url : null,
+    sns_url: typeof row.sns_url === "string" ? row.sns_url : null,
+    source_note: typeof row.source_note === "string" ? row.source_note : null,
     is_published: Boolean(row.is_published),
     created_at: String(row.created_at ?? ""),
     updated_at: String(row.updated_at ?? ""),
@@ -60,7 +94,9 @@ export async function findAllElectionSettings(): Promise<
   if (error) {
     throw new Error(`選挙設定を取得できませんでした: ${error.message}`);
   }
-  return data ?? [];
+  return (data ?? []).map((row) =>
+    mapSettingRow(row as unknown as Record<string, unknown>)
+  );
 }
 
 export async function findCandidatesByElectionId(
@@ -97,6 +133,7 @@ export async function upsertElectionSetting(
     early_voting_end: input.early_voting_end ?? null,
     voting_date: input.voting_date ?? null,
     policy_note: input.policy_note,
+    issue_fields: input.issue_fields,
     updated_at: new Date().toISOString(),
   };
 
@@ -110,7 +147,7 @@ export async function upsertElectionSetting(
     if (error) {
       throw new Error(`選挙設定を更新できませんでした: ${error.message}`);
     }
-    return data;
+    return mapSettingRow(data as unknown as Record<string, unknown>);
   }
 
   const { data, error } = await supabase
@@ -121,7 +158,7 @@ export async function upsertElectionSetting(
   if (error) {
     throw new Error(`選挙設定を作成できませんでした: ${error.message}`);
   }
-  return data;
+  return mapSettingRow(data as unknown as Record<string, unknown>);
 }
 
 export async function upsertElectionCandidate(
@@ -141,6 +178,9 @@ export async function upsertElectionCandidate(
     policy_tags: input.policy_tags,
     avatar_url: input.avatar_url ?? null,
     social_links: input.social_links,
+    source_category: input.source_category,
+    gazette_url: input.gazette_url ?? null,
+    gazette_published_at: input.gazette_published_at ?? null,
     press_summary: input.press_summary,
     press_sources: input.press_sources,
     is_ai_summarized: input.is_ai_summarized,
@@ -149,6 +189,9 @@ export async function upsertElectionCandidate(
     direct_headline: input.direct_headline,
     direct_answers: input.direct_answers,
     answered_at: input.answered_at ?? null,
+    official_url: input.official_url ?? null,
+    sns_url: input.sns_url ?? null,
+    source_note: input.source_note ?? null,
     is_published: input.is_published,
     updated_at: new Date().toISOString(),
   };

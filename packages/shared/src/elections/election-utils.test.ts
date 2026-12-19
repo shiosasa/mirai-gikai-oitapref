@@ -2,12 +2,17 @@ import { describe, expect, it } from "vitest";
 import {
   extractDistinctDistricts,
   filterCandidatesByDistrict,
+  formatDateWithWeekdayJa,
+  getPressSourceDisplayLabel,
   isValidHttpUrl,
   normalizeAnswerRecord,
   normalizeCandidateStatus,
   normalizeContactStatus,
+  normalizeIssueFields,
   normalizePressSources,
   normalizeSocialLinks,
+  normalizeSourceCategory,
+  resolveEffectiveIssueFields,
   shouldShowElectionOnTop,
   sortCandidatesByKana,
 } from "./election-utils";
@@ -95,8 +100,43 @@ describe("normalizers", () => {
     expect(normalizeCandidateStatus("invalid")).toBe("新人");
     expect(normalizeContactStatus("回答済")).toBe("回答済");
     expect(normalizeContactStatus("unknown")).toBe("未依頼");
+    expect(normalizeSourceCategory("gazette")).toBe("gazette");
+    expect(normalizeSourceCategory("hybrid")).toBe("hybrid");
+    expect(normalizeSourceCategory("other")).toBe("press");
     expect(
       normalizeAnswerRecord({ a: "  回答1  ", b: "", c: 123 })
     ).toEqual({ a: "回答1" });
+  });
+
+  it("normalizes issue_fields and falls back to default 4 fields when empty", () => {
+    expect(resolveEffectiveIssueFields([])).toHaveLength(4);
+    expect(
+      normalizeIssueFields([
+        { key: "tourism", label: "観光" },
+        { key: "tourism", label: "重複" },
+        { key: "", label: "空キー" },
+      ])
+    ).toEqual([{ key: "tourism", label: "観光" }]);
+    expect(
+      resolveEffectiveIssueFields([{ key: "dx", label: "行財政DX" }])
+    ).toEqual([{ key: "dx", label: "行財政DX" }]);
+  });
+
+  it("resolves source category display labels and formats dates with weekday", () => {
+    expect(getPressSourceDisplayLabel("press", true)).toBe(
+      "報道・会見をもとにAIで整理"
+    );
+    expect(getPressSourceDisplayLabel("gazette", true)).toBe(
+      "選挙公報（公式）をもとにAIで整理"
+    );
+    expect(getPressSourceDisplayLabel("hybrid", true)).toBe(
+      "選挙公報・報道をもとにAIで整理"
+    );
+    expect(getPressSourceDisplayLabel("gazette", false)).toBe(
+      "選挙公報（公式）情報"
+    );
+    expect(formatDateWithWeekdayJa(null)).toBe("未定");
+    expect(formatDateWithWeekdayJa("2027-04-11")).toContain("2027年4月11日");
+    expect(formatDateWithWeekdayJa("2027-04-11")).toContain("日");
   });
 });

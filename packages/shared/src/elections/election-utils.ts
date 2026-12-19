@@ -1,10 +1,14 @@
 import {
+  DEFAULT_ELECTION_ISSUE_FIELDS,
   ELECTION_CANDIDATE_STATUSES,
   ELECTION_CONTACT_STATUSES,
   ELECTION_SOCIAL_LINK_TYPES,
+  ELECTION_SOURCE_CATEGORIES,
   type ElectionCandidateStatus,
   type ElectionContactStatus,
+  type ElectionIssueField,
   type ElectionSocialLinkType,
+  type ElectionSourceCategory,
 } from "./election-constants";
 
 export type ElectionSocialLink = {
@@ -25,6 +29,9 @@ const VALID_SOCIAL_TYPES = new Set<string>(
 
 const VALID_CANDIDATE_STATUSES = new Set<string>(ELECTION_CANDIDATE_STATUSES);
 const VALID_CONTACT_STATUSES = new Set<string>(ELECTION_CONTACT_STATUSES);
+const VALID_SOURCE_CATEGORIES = new Set<string>(
+  ELECTION_SOURCE_CATEGORIES.map((c) => c.value)
+);
 
 const JA_COLLATOR = new Intl.Collator("ja-JP", {
   sensitivity: "base",
@@ -56,6 +63,61 @@ export function normalizeContactStatus(value: unknown): ElectionContactStatus {
     return value as ElectionContactStatus;
   }
   return "未依頼";
+}
+
+export function normalizeSourceCategory(
+  value: unknown
+): ElectionSourceCategory {
+  if (typeof value === "string" && VALID_SOURCE_CATEGORIES.has(value)) {
+    return value as ElectionSourceCategory;
+  }
+  return "press";
+}
+
+export function normalizeIssueFields(raw: unknown): ElectionIssueField[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const result: ElectionIssueField[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const record = item as Record<string, unknown>;
+    const key = typeof record.key === "string" ? record.key.trim() : "";
+    const label = typeof record.label === "string" ? record.label.trim() : "";
+    if (!key || !label || seen.has(key)) continue;
+    seen.add(key);
+    result.push({ key, label });
+  }
+  return result;
+}
+
+export function resolveEffectiveIssueFields(
+  raw: unknown
+): ElectionIssueField[] {
+  const normalized = normalizeIssueFields(raw);
+  return normalized.length > 0 ? normalized : [...DEFAULT_ELECTION_ISSUE_FIELDS];
+}
+
+export function getPressSourceDisplayLabel(
+  sourceCategory: ElectionSourceCategory,
+  isAiSummarized: boolean
+): string {
+  const entry =
+    ELECTION_SOURCE_CATEGORIES.find((c) => c.value === sourceCategory) ??
+    ELECTION_SOURCE_CATEGORIES[0];
+  return isAiSummarized ? entry.aiLabel : entry.plainLabel;
+}
+
+export function formatDateWithWeekdayJa(dateStr: string | null): string {
+  if (!dateStr) return "未定";
+  const parsed = new Date(`${dateStr}T00:00:00+09:00`);
+  if (Number.isNaN(parsed.getTime())) return "未定";
+  return parsed.toLocaleDateString("ja-JP", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    weekday: "short",
+    timeZone: "Asia/Tokyo",
+  });
 }
 
 export function normalizeSocialLinks(raw: unknown): ElectionSocialLink[] {
