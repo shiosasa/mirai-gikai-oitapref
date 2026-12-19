@@ -2170,6 +2170,147 @@ export type Database = {
           },
         ]
       }
+      election_candidates: {
+        Row: {
+          age: number | null
+          answered_at: string | null
+          avatar_url: string | null
+          contact_status: string
+          created_at: string
+          direct_answers: Json
+          direct_headline: string
+          district: string | null
+          election_id: string
+          election_slug: string
+          id: string
+          is_ai_summarized: boolean
+          is_published: boolean
+          issue_answers: Json
+          kana: string
+          name: string
+          party_support: string
+          policy_tags: string[]
+          press_sources: Json
+          press_summary: string
+          profile_summary: string
+          social_links: Json
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          age?: number | null
+          answered_at?: string | null
+          avatar_url?: string | null
+          contact_status?: string
+          created_at?: string
+          direct_answers?: Json
+          direct_headline?: string
+          district?: string | null
+          election_id: string
+          election_slug: string
+          id?: string
+          is_ai_summarized?: boolean
+          is_published?: boolean
+          issue_answers?: Json
+          kana: string
+          name: string
+          party_support?: string
+          policy_tags?: string[]
+          press_sources?: Json
+          press_summary?: string
+          profile_summary?: string
+          social_links?: Json
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          age?: number | null
+          answered_at?: string | null
+          avatar_url?: string | null
+          contact_status?: string
+          created_at?: string
+          direct_answers?: Json
+          direct_headline?: string
+          district?: string | null
+          election_id?: string
+          election_slug?: string
+          id?: string
+          is_ai_summarized?: boolean
+          is_published?: boolean
+          issue_answers?: Json
+          kana?: string
+          name: string
+          party_support?: string
+          policy_tags?: string[]
+          press_sources?: Json
+          press_summary?: string
+          profile_summary?: string
+          social_links?: Json
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "election_candidates_election_id_fkey"
+            columns: ["election_id"]
+            isOneToOne: false
+            referencedRelation: "election_settings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "election_candidates_election_slug_fkey"
+            columns: ["election_slug"]
+            isOneToOne: false
+            referencedRelation: "election_settings"
+            referencedColumns: ["slug"]
+          },
+        ]
+      }
+      election_settings: {
+        Row: {
+          created_at: string
+          early_voting_end: string | null
+          early_voting_start: string | null
+          id: string
+          is_published: boolean
+          notice_date: string | null
+          policy_note: string
+          show_on_top: boolean
+          slug: string
+          title: string
+          updated_at: string
+          voting_date: string | null
+        }
+        Insert: {
+          created_at?: string
+          early_voting_end?: string | null
+          early_voting_start?: string | null
+          id?: string
+          is_published?: boolean
+          notice_date?: string | null
+          policy_note?: string
+          show_on_top?: boolean
+          slug: string
+          title: string
+          updated_at?: string
+          voting_date?: string | null
+        }
+        Update: {
+          created_at?: string
+          early_voting_end?: string | null
+          early_voting_start?: string | null
+          id?: string
+          is_published?: boolean
+          notice_date?: string | null
+          policy_note?: string
+          show_on_top?: boolean
+          slug?: string
+          title: string
+          updated_at?: string
+          voting_date?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
