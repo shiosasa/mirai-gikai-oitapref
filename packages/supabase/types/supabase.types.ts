@@ -2182,18 +2182,24 @@ export type Database = {
           district: string | null
           election_id: string
           election_slug: string
+          gazette_published_at: string | null
+          gazette_url: string | null
           id: string
           is_ai_summarized: boolean
           is_published: boolean
           issue_answers: Json
           kana: string
           name: string
+          official_url: string | null
           party_support: string
           policy_tags: string[]
           press_sources: Json
           press_summary: string
           profile_summary: string
+          sns_url: string | null
           social_links: Json
+          source_category: string
+          source_note: string | null
           status: string
           updated_at: string
         }
@@ -2208,18 +2214,24 @@ export type Database = {
           district?: string | null
           election_id: string
           election_slug: string
+          gazette_published_at?: string | null
+          gazette_url?: string | null
           id?: string
           is_ai_summarized?: boolean
           is_published?: boolean
           issue_answers?: Json
           kana: string
           name: string
+          official_url?: string | null
           party_support?: string
           policy_tags?: string[]
           press_sources?: Json
           press_summary?: string
           profile_summary?: string
+          sns_url?: string | null
           social_links?: Json
+          source_category?: string
+          source_note?: string | null
           status?: string
           updated_at?: string
         }
@@ -2234,18 +2246,24 @@ export type Database = {
           district?: string | null
           election_id?: string
           election_slug?: string
+          gazette_published_at?: string | null
+          gazette_url?: string | null
           id?: string
           is_ai_summarized?: boolean
           is_published?: boolean
           issue_answers?: Json
           kana?: string
-          name: string
+          name?: string
+          official_url?: string | null
           party_support?: string
           policy_tags?: string[]
           press_sources?: Json
           press_summary?: string
           profile_summary?: string
+          sns_url?: string | null
           social_links?: Json
+          source_category?: string
+          source_note?: string | null
           status?: string
           updated_at?: string
         }
@@ -2273,6 +2291,7 @@ export type Database = {
           early_voting_start: string | null
           id: string
           is_published: boolean
+          issue_fields: Json
           notice_date: string | null
           policy_note: string
           show_on_top: boolean
@@ -2287,6 +2306,7 @@ export type Database = {
           early_voting_start?: string | null
           id?: string
           is_published?: boolean
+          issue_fields?: Json
           notice_date?: string | null
           policy_note?: string
           show_on_top?: boolean
@@ -2301,6 +2321,7 @@ export type Database = {
           early_voting_start?: string | null
           id?: string
           is_published?: boolean
+          issue_fields?: Json
           notice_date?: string | null
           policy_note?: string
           show_on_top?: boolean

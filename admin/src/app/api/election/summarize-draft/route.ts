@@ -1,4 +1,5 @@
-import { ELECTION_ISSUE_KEYS } from "@mirai-gikai/shared/elections/election-constants";
+import { DEFAULT_ELECTION_ISSUE_FIELDS } from "@mirai-gikai/shared/elections/election-constants";
+import { resolveEffectiveIssueFields } from "@mirai-gikai/shared/elections/election-utils";
 import { generateObject } from "ai";
 import { z } from "zod";
 import { requireAdmin } from "@/features/auth/server/lib/auth-server";
@@ -7,8 +8,19 @@ import { AI_MODELS } from "@/lib/ai/models";
 const requestSchema = z.object({
   candidateName: z.string().trim().min(1, "候補者名が必要です"),
   district: z.string().trim().optional(),
-  pressText: z.string().trim().min(1, "会見・報道テキストを入力してください"),
+  pressText: z
+    .string()
+    .trim()
+    .min(1, "会見・報道・公報テキストを入力してください"),
   sourceUrls: z.array(z.string().trim()).optional(),
+  issueFields: z
+    .array(
+      z.object({
+        key: z.string().trim().min(1),
+        label: z.string().trim().min(1),
+      })
+    )
+    .optional(),
 });
 
 const draftResponseSchema = z.object({
@@ -17,17 +29,18 @@ const draftResponseSchema = z.object({
     .describe("主な経歴を事実ベースで3行程度に整理したテキスト"),
   policy_tags: z
     .array(z.string())
-    .describe("主な主張を表す短いキーワード3〜5個"),
+    .describe("主な主張を表す短いキーワード2〜4個"),
   press_summary: z
     .string()
-    .describe("出馬会見・報道をもとにした中立的・事実ベースの要約"),
-  issue_answers: z.object({
-    childcare_education: z.string(),
-    medical_welfare: z.string(),
-    industry_tourism: z.string(),
-    infrastructure_disaster: z.string(),
-    governance_dx: z.string(),
-  }),
+    .describe("出馬会見・報道・選挙公報をもとにした中立的・事実ベースの要約"),
+  issue_answers: z
+    .array(
+      z.object({
+        key: z.string(),
+        answer: z.string(),
+      })
+    )
+    .describe("指定された争点キーごとの主張要約（確認できない分野は空文字）"),
 });
 
 export async function POST(req: Request) {
@@ -52,10 +65,16 @@ export async function POST(req: Request) {
     );
   }
 
-  const { candidateName, district, pressText, sourceUrls } = parsed.data;
-  const issueDescriptions = ELECTION_ISSUE_KEYS.map(
-    (item) => `- ${item.key}（${item.label}）: ${item.description}`
-  ).join("\n");
+  const { candidateName, district, pressText, sourceUrls, issueFields } =
+    parsed.data;
+  const effectiveIssues = resolveEffectiveIssueFields(
+    issueFields && issueFields.length > 0
+      ? issueFields
+      : DEFAULT_ELECTION_ISSUE_FIELDS
+  );
+  const issueDescriptions = effectiveIssues
+    .map((item) => `- ${item.key}: ${item.label}`)
+    .join("\n");
 
   try {
     const { object } = await generateObject({
@@ -63,7 +82,7 @@ export async function POST(req: Request) {
       schema: draftResponseSchema,
       system: [
         "あなたは中立・公平な選挙情報サイトの編集補助AIです。",
-        "入力された会見テキスト・報道情報のみを根拠として、事実ベースでフラットに整理してください。",
+        "入力された会見・報道・選挙公報テキストのみを根拠として、事実ベースでフラットに整理してください。",
         "主観的な評価・応援・批判・推測は一切含めないでください。",
         '確認できない争点分野については推測せず、空文字列 "" を返してください。',
         "日本語の正しい漢字のみを使用し、中国語簡体字・繁体字を混入させないでください。",
@@ -74,14 +93,28 @@ export async function POST(req: Request) {
         sourceUrls && sourceUrls.length > 0
           ? `出典URL:\n${sourceUrls.join("\n")}`
           : "",
-        `争点キー定義:\n${issueDescriptions}`,
-        `会見・報道テキスト:\n${pressText}`,
+        `争点キー一覧（すべて issue_answers 配列に含めてください）:\n${issueDescriptions}`,
+        `会見・報道・選挙公報テキスト:\n${pressText}`,
       ]
         .filter(Boolean)
         .join("\n\n"),
     });
 
-    return Response.json({ draft: object });
+    const issueAnswersRecord: Record<string, string> = {};
+    for (const item of object.issue_answers) {
+      if (item.key && item.answer.trim()) {
+        issueAnswersRecord[item.key] = item.answer.trim();
+      }
+    }
+
+    return Response.json({
+      draft: {
+        profile_summary: object.profile_summary,
+        policy_tags: object.policy_tags,
+        press_summary: object.press_summary,
+        issue_answers: issueAnswersRecord,
+      },
+    });
   } catch (error) {
     console.error("Election summarize-draft error:", error);
     return Response.json(

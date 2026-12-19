@@ -1,6 +1,8 @@
 import type {
   ElectionCandidateStatus,
   ElectionContactStatus,
+  ElectionIssueField,
+  ElectionSourceCategory,
 } from "@mirai-gikai/shared/elections/election-constants";
 import type {
   ElectionPressSource,
@@ -18,6 +20,7 @@ export type AdminElectionSetting = {
   early_voting_end: string | null;
   voting_date: string | null;
   policy_note: string;
+  issue_fields: ElectionIssueField[];
   created_at: string;
   updated_at: string;
 };
@@ -36,6 +39,9 @@ export type AdminElectionCandidate = {
   policy_tags: string[];
   avatar_url: string | null;
   social_links: ElectionSocialLink[];
+  source_category: ElectionSourceCategory;
+  gazette_url: string | null;
+  gazette_published_at: string | null;
   press_summary: string;
   press_sources: ElectionPressSource[];
   is_ai_summarized: boolean;
@@ -44,6 +50,9 @@ export type AdminElectionCandidate = {
   direct_headline: string;
   direct_answers: Record<string, string>;
   answered_at: string | null;
+  official_url: string | null;
+  sns_url: string | null;
+  source_note: string | null;
   is_published: boolean;
   created_at: string;
   updated_at: string;

@@ -5,13 +5,15 @@ import {
   ELECTION_CANDIDATE_STATUSES,
   ELECTION_CONTACT_STATUSES,
   ELECTION_DIRECT_QUESTIONS,
-  ELECTION_ISSUE_KEYS,
   ELECTION_SOCIAL_LINK_TYPES,
+  ELECTION_SOURCE_CATEGORIES,
+  type ElectionIssueField,
   OITA_PREF_DISTRICTS,
 } from "@mirai-gikai/shared/elections/election-constants";
 import {
   type ElectionPressSource,
   type ElectionSocialLink,
+  resolveEffectiveIssueFields,
   sortCandidatesByKana,
 } from "@mirai-gikai/shared/elections/election-utils";
 import {
@@ -60,6 +62,7 @@ function createEmptySetting(): Omit<
     early_voting_end: null,
     voting_date: null,
     policy_note: DEFAULT_ELECTION_POLICY_NOTE,
+    issue_fields: [],
   };
 }
 
@@ -82,6 +85,9 @@ function createEmptyCandidate(setting: AdminElectionSetting): Omit<
     policy_tags: [],
     avatar_url: null,
     social_links: [],
+    source_category: "press",
+    gazette_url: null,
+    gazette_published_at: null,
     press_summary: "",
     press_sources: [],
     is_ai_summarized: false,
@@ -90,6 +96,9 @@ function createEmptyCandidate(setting: AdminElectionSetting): Omit<
     direct_headline: "",
     direct_answers: {},
     answered_at: null,
+    official_url: null,
+    sns_url: null,
+    source_note: null,
     is_published: false,
   };
 }
@@ -127,6 +136,10 @@ export function ElectionManagerClient({
   const [isPending, startTransition] = useTransition();
   const [isGeneratingAi, setIsGeneratingAi] = useState(false);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+
+  const effectiveIssueFields = resolveEffectiveIssueFields(
+    settingDraft.issue_fields
+  );
 
   async function handleSelectElection(electionId: string) {
     setSelectedElectionId(electionId);
@@ -333,6 +346,7 @@ export function ElectionManagerClient({
           district: editingCandidate.district ?? undefined,
           pressText: aiPressText,
           sourceUrls: editingCandidate.press_sources.map((s) => s.url),
+          issueFields: effectiveIssueFields,
         }),
       });
       const json = await res.json();
@@ -420,6 +434,26 @@ export function ElectionManagerClient({
     if (!editingCandidate) return;
     const next = editingCandidate.press_sources.filter((_, i) => i !== index);
     setEditingCandidate({ ...editingCandidate, press_sources: next });
+  }
+
+  function addIssueField() {
+    const next: ElectionIssueField[] = [
+      ...settingDraft.issue_fields,
+      { key: "", label: "" },
+    ];
+    setSettingDraft({ ...settingDraft, issue_fields: next });
+  }
+
+  function updateIssueField(index: number, patch: Partial<ElectionIssueField>) {
+    const next = settingDraft.issue_fields.map((item, i) =>
+      i === index ? { ...item, ...patch } : item
+    );
+    setSettingDraft({ ...settingDraft, issue_fields: next });
+  }
+
+  function removeIssueField(index: number) {
+    const next = settingDraft.issue_fields.filter((_, i) => i !== index);
+    setSettingDraft({ ...settingDraft, issue_fields: next });
   }
 
   return (
@@ -607,6 +641,63 @@ export function ElectionManagerClient({
               }
               className="w-full rounded-md border bg-background px-3 py-2 text-sm"
             />
+          </div>
+
+          {/* 争点比較項目の動的設定 */}
+          <div className="space-y-3 border-t pt-4 md:col-span-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-xs font-semibold">
+                  争点比較項目（空の場合はデフォルト4分野を表示）
+                </p>
+                <p className="text-[11px] text-muted-foreground">
+                  ここで設定した項目が、立候補予定者の編集フォームと公開ページに自動反映されます。
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={addIssueField}
+              >
+                <Plus className="mr-1 size-3.5" />
+                争点項目を追加
+              </Button>
+            </div>
+            {settingDraft.issue_fields.map((field, index) => (
+              <div
+                // biome-ignore lint/suspicious/noArrayIndexKey: 編集中の動的リストは順序操作のみでインデックスが安定している
+                key={`issue-field-${index}`}
+                className="grid gap-2 rounded-lg border p-3 md:grid-cols-[200px_1fr_auto]"
+              >
+                <input
+                  type="text"
+                  value={field.key}
+                  onChange={(e) =>
+                    updateIssueField(index, { key: e.target.value })
+                  }
+                  placeholder="キー（例: childcare_education）"
+                  className="rounded-md border bg-background px-2 py-1.5 text-sm"
+                />
+                <input
+                  type="text"
+                  value={field.label}
+                  onChange={(e) =>
+                    updateIssueField(index, { label: e.target.value })
+                  }
+                  placeholder="表示ラベル（例: 子育て・教育）"
+                  className="rounded-md border bg-background px-2 py-1.5 text-sm"
+                />
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => removeIssueField(index)}
+                >
+                  <Trash2 className="size-3.5" />
+                </Button>
+              </div>
+            ))}
           </div>
 
           <div className="flex flex-wrap items-center gap-6 md:col-span-2">
@@ -1100,6 +1191,96 @@ export function ElectionManagerClient({
           {/* Tab 3: AI要約（報道・会見） */}
           {activeTab === "ai" && (
             <div className="space-y-5">
+              <div className="grid gap-4 rounded-lg border p-4 md:grid-cols-2">
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="candidate-source-category"
+                    className="text-xs font-semibold"
+                  >
+                    情報源区分
+                  </label>
+                  <select
+                    id="candidate-source-category"
+                    value={editingCandidate.source_category}
+                    onChange={(e) =>
+                      setEditingCandidate({
+                        ...editingCandidate,
+                        source_category: e.target
+                          .value as AdminElectionCandidate["source_category"],
+                      })
+                    }
+                    className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                  >
+                    {ELECTION_SOURCE_CATEGORIES.map((cat) => (
+                      <option key={cat.value} value={cat.value}>
+                        {cat.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="candidate-gazette-date"
+                    className="text-xs font-semibold"
+                  >
+                    選挙公報 確認日
+                  </label>
+                  <input
+                    id="candidate-gazette-date"
+                    type="date"
+                    value={editingCandidate.gazette_published_at ?? ""}
+                    onChange={(e) =>
+                      setEditingCandidate({
+                        ...editingCandidate,
+                        gazette_published_at: e.target.value || null,
+                      })
+                    }
+                    className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                  />
+                </div>
+                <div className="space-y-1.5 md:col-span-2">
+                  <label
+                    htmlFor="candidate-gazette-url"
+                    className="text-xs font-semibold"
+                  >
+                    選挙公報PDF 公式URL（設定時のみ公開画面にリンクを表示）
+                  </label>
+                  <input
+                    id="candidate-gazette-url"
+                    type="url"
+                    value={editingCandidate.gazette_url ?? ""}
+                    onChange={(e) =>
+                      setEditingCandidate({
+                        ...editingCandidate,
+                        gazette_url: e.target.value || null,
+                      })
+                    }
+                    placeholder="https://www.pref.oita.jp/..."
+                    className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                  />
+                </div>
+                <div className="space-y-1.5 md:col-span-2">
+                  <label
+                    htmlFor="candidate-source-note"
+                    className="text-xs font-semibold"
+                  >
+                    出典メモ（管理者・補足メモ）
+                  </label>
+                  <input
+                    id="candidate-source-note"
+                    type="text"
+                    value={editingCandidate.source_note ?? ""}
+                    onChange={(e) =>
+                      setEditingCandidate({
+                        ...editingCandidate,
+                        source_note: e.target.value || null,
+                      })
+                    }
+                    className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                  />
+                </div>
+              </div>
+
               {/* AI下書き補助 */}
               <div className="space-y-3 rounded-lg border bg-muted/30 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1234,13 +1415,13 @@ export function ElectionManagerClient({
                 <p className="text-xs font-bold">
                   争点別比較テーブル用データ（確認できた分野のみ入力）
                 </p>
-                {ELECTION_ISSUE_KEYS.map((issue) => (
+                {effectiveIssueFields.map((issue) => (
                   <div key={issue.key} className="space-y-1">
                     <label
                       htmlFor={`issue-${issue.key}`}
                       className="text-xs font-semibold"
                     >
-                      {issue.label}（{issue.description}）
+                      {issue.label}（キー: {issue.key}）
                     </label>
                     <textarea
                       id={`issue-${issue.key}`}

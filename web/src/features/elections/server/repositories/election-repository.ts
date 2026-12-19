@@ -1,10 +1,13 @@
 import "server-only";
 import {
+  isValidHttpUrl,
   normalizeAnswerRecord,
   normalizeCandidateStatus,
   normalizeContactStatus,
+  normalizeIssueFields,
   normalizePressSources,
   normalizeSocialLinks,
+  normalizeSourceCategory,
   shouldShowElectionOnTop,
   sortCandidatesByKana,
 } from "@mirai-gikai/shared/elections/election-utils";
@@ -16,7 +19,30 @@ import type {
   ElectionSetting,
 } from "../../shared/types/election";
 
+function mapSettingRow(row: Record<string, unknown>): ElectionSetting {
+  return {
+    id: String(row.id),
+    slug: String(row.slug ?? ""),
+    title: String(row.title ?? ""),
+    is_published: Boolean(row.is_published),
+    show_on_top: Boolean(row.show_on_top),
+    notice_date: typeof row.notice_date === "string" ? row.notice_date : null,
+    early_voting_start:
+      typeof row.early_voting_start === "string"
+        ? row.early_voting_start
+        : null,
+    early_voting_end:
+      typeof row.early_voting_end === "string" ? row.early_voting_end : null,
+    voting_date: typeof row.voting_date === "string" ? row.voting_date : null,
+    policy_note: String(row.policy_note ?? ""),
+    issue_fields: normalizeIssueFields(row.issue_fields),
+    created_at: String(row.created_at ?? ""),
+    updated_at: String(row.updated_at ?? ""),
+  };
+}
+
 function mapCandidateRow(row: Record<string, unknown>): ElectionCandidate {
+  const gazetteRaw = typeof row.gazette_url === "string" ? row.gazette_url : "";
   return {
     id: String(row.id),
     election_id: String(row.election_id),
@@ -33,6 +59,12 @@ function mapCandidateRow(row: Record<string, unknown>): ElectionCandidate {
       : [],
     avatar_url: typeof row.avatar_url === "string" ? row.avatar_url : null,
     social_links: normalizeSocialLinks(row.social_links),
+    source_category: normalizeSourceCategory(row.source_category),
+    gazette_url: isValidHttpUrl(gazetteRaw) ? gazetteRaw.trim() : null,
+    gazette_published_at:
+      typeof row.gazette_published_at === "string"
+        ? row.gazette_published_at
+        : null,
     press_summary: String(row.press_summary ?? ""),
     press_sources: normalizePressSources(row.press_sources),
     is_ai_summarized: Boolean(row.is_ai_summarized),
@@ -41,6 +73,10 @@ function mapCandidateRow(row: Record<string, unknown>): ElectionCandidate {
     direct_headline: String(row.direct_headline ?? ""),
     direct_answers: normalizeAnswerRecord(row.direct_answers),
     answered_at: typeof row.answered_at === "string" ? row.answered_at : null,
+    official_url:
+      typeof row.official_url === "string" ? row.official_url : null,
+    sns_url: typeof row.sns_url === "string" ? row.sns_url : null,
+    source_note: typeof row.source_note === "string" ? row.source_note : null,
     is_published: Boolean(row.is_published),
     created_at: String(row.created_at ?? ""),
     updated_at: String(row.updated_at ?? ""),
@@ -62,7 +98,9 @@ export const findTopBannerElections = unstable_cache(
       return [];
     }
 
-    return (data ?? []).filter((item) => shouldShowElectionOnTop(item));
+    return (data ?? [])
+      .map((row) => mapSettingRow(row as unknown as Record<string, unknown>))
+      .filter((item) => shouldShowElectionOnTop(item));
   },
   ["top-banner-elections"],
   {
@@ -85,7 +123,9 @@ export const findPublishedElections = unstable_cache(
       return [];
     }
 
-    return data ?? [];
+    return (data ?? []).map((row) =>
+      mapSettingRow(row as unknown as Record<string, unknown>)
+    );
   },
   ["published-elections"],
   {
@@ -102,7 +142,7 @@ export const findElectionBySlug = unstable_cache(
     candidates: ElectionCandidate[];
   }> => {
     const supabase = createAdminClient();
-    const { data: setting, error: settingError } = await supabase
+    const { data: settingRow, error: settingError } = await supabase
       .from("election_settings")
       .select("*")
       .eq("slug", slug)
@@ -113,8 +153,15 @@ export const findElectionBySlug = unstable_cache(
       return { setting: null, candidates: [] };
     }
 
-    if (!setting || !setting.is_published) {
-      return { setting: setting ?? null, candidates: [] };
+    if (!settingRow) {
+      return { setting: null, candidates: [] };
+    }
+
+    const setting = mapSettingRow(
+      settingRow as unknown as Record<string, unknown>
+    );
+    if (!setting.is_published) {
+      return { setting, candidates: [] };
     }
 
     const { data: candidateRows, error: candidateError } = await supabase
@@ -137,6 +184,58 @@ export const findElectionBySlug = unstable_cache(
     return { setting, candidates };
   },
   ["election-by-slug"],
+  {
+    revalidate: 300,
+    tags: [CACHE_TAGS.ELECTIONS],
+  }
+);
+
+export const findElectionCandidateById = unstable_cache(
+  async (
+    slug: string,
+    candidateId: string
+  ): Promise<{
+    setting: ElectionSetting | null;
+    candidate: ElectionCandidate | null;
+  }> => {
+    const supabase = createAdminClient();
+    const { data: settingRow, error: settingError } = await supabase
+      .from("election_settings")
+      .select("*")
+      .eq("slug", slug)
+      .maybeSingle();
+
+    if (settingError || !settingRow) {
+      return { setting: null, candidate: null };
+    }
+
+    const setting = mapSettingRow(
+      settingRow as unknown as Record<string, unknown>
+    );
+    if (!setting.is_published) {
+      return { setting, candidate: null };
+    }
+
+    const { data: candidateRow, error: candidateError } = await supabase
+      .from("election_candidates")
+      .select("*")
+      .eq("id", candidateId)
+      .eq("election_id", setting.id)
+      .eq("is_published", true)
+      .maybeSingle();
+
+    if (candidateError || !candidateRow) {
+      return { setting, candidate: null };
+    }
+
+    return {
+      setting,
+      candidate: mapCandidateRow(
+        candidateRow as unknown as Record<string, unknown>
+      ),
+    };
+  },
+  ["election-candidate-by-id"],
   {
     revalidate: 300,
     tags: [CACHE_TAGS.ELECTIONS],
