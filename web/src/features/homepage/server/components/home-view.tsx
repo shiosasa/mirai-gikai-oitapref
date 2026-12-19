@@ -20,6 +20,9 @@ import { hasPublishedMeetings } from "@/features/committee-minutes/server/loader
 import { CurrentCouncilSession } from "@/features/council-sessions/client/components/current-council-session";
 import { getCurrentCouncilSession } from "@/features/council-sessions/server/loaders/get-current-council-session";
 import { getNextCouncilSession } from "@/features/council-sessions/server/loaders/get-next-council-session";
+import { ElectionTopBanner } from "@/features/elections/server/components/election-top-banner";
+import { findTopBannerElections } from "@/features/elections/server/repositories/election-repository";
+import type { ElectionSetting } from "@/features/elections/shared/types/election";
 import { getLatestSessionWithQuestions } from "@/features/general-questions/server/loaders/get-latest-session-with-questions";
 import { InformationSection } from "@/features/information/server/components/information-section";
 import { getJapanTime } from "@/lib/utils/date";
@@ -41,6 +44,7 @@ export async function HomeView() {
   let latestBillsSlug: string | null = null;
   // 議事録がない自治体ではトップの「本会議・委員会」バナーを出さない（エラー時は表示する）
   let showCommitteesBanner = true;
+  let topElections: ElectionSetting[] = [];
   let loadError = false;
   let errorMessage = "";
 
@@ -64,6 +68,12 @@ export async function HomeView() {
     console.log("[DEBUG] Articles loaded:", { count: articles.length });
   } catch (error) {
     console.error("[DEBUG] Failed to load articles:", error);
+  }
+
+  try {
+    topElections = await findTopBannerElections();
+  } catch (error) {
+    console.error("[DEBUG] Failed to load top elections:", error);
   }
 
   // Then, try to load session data
@@ -135,6 +145,12 @@ export async function HomeView() {
       <Container className="pt-6">
         <InformationSection />
       </Container>
+
+      {topElections.length > 0 && (
+        <Container className="pt-4">
+          <ElectionTopBanner elections={topElections} />
+        </Container>
+      )}
 
       <Container className="pt-6">
         <HomeCouncilHeading content={content} />
