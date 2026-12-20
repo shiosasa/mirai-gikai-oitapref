@@ -70,3 +70,33 @@ export function getPublicReportLink(reportId: string): string {
 export function getInterviewChatLogLink(reportId: string): string {
   return `/report/${reportId}/chat-log`;
 }
+
+/**
+ * 選挙特設ページへのリンクを取得
+ */
+export function getElectionDetailLink(electionSlug: string): string {
+  return `/elections/${electionSlug}`;
+}
+
+/**
+ * 選挙インタビューLPページへのリンクを取得
+ */
+export function getElectionInterviewLPLink(electionSlug: string): string {
+  return `/elections/${electionSlug}/interview`;
+}
+
+/**
+ * 選挙インタビュー情報開示ページへのリンクを取得
+ */
+export function getElectionInterviewDisclosureLink(
+  electionSlug: string
+): string {
+  return `/elections/${electionSlug}/interview/disclosure`;
+}
+
+/**
+ * 選挙インタビューチャットページへのリンクを取得
+ */
+export function getElectionInterviewChatLink(electionSlug: string): string {
+  return `/elections/${electionSlug}/interview/chat`;
+}

@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import {
   getBillDetailLink,
+  getElectionDetailLink,
+  getElectionInterviewChatLink,
+  getElectionInterviewDisclosureLink,
+  getElectionInterviewLPLink,
   getInterviewChatLink,
   getInterviewChatLogLink,
   getInterviewLPLink,
@@ -65,6 +69,23 @@ describe("getInterviewChatLogLink", () => {
   it("returns chat log path", () => {
     expect(getInterviewChatLogLink("report-456")).toBe(
       "/report/report-456/chat-log"
+    );
+  });
+});
+
+describe("election interview links", () => {
+  it("returns election special, LP, disclosure, and chat paths", () => {
+    expect(getElectionDetailLink("oita-pref-governor-2027")).toBe(
+      "/elections/oita-pref-governor-2027"
+    );
+    expect(getElectionInterviewLPLink("oita-pref-governor-2027")).toBe(
+      "/elections/oita-pref-governor-2027/interview"
+    );
+    expect(getElectionInterviewDisclosureLink("oita-pref-governor-2027")).toBe(
+      "/elections/oita-pref-governor-2027/interview/disclosure"
+    );
+    expect(getElectionInterviewChatLink("oita-pref-governor-2027")).toBe(
+      "/elections/oita-pref-governor-2027/interview/chat"
     );
   });
 });

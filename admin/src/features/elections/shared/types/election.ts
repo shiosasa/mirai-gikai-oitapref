@@ -60,3 +60,32 @@ export type AdminElectionCandidate = {
   created_at: string;
   updated_at: string;
 };
+
+export type AdminElectionInterviewConfig = {
+  id: string;
+  election_id: string;
+  status: "public" | "closed";
+  mode: "bulk" | "loop";
+};
+
+export type AdminElectionReportItem = {
+  reportId: string;
+  sessionId: string;
+  startedAt: string;
+  completedAt: string | null;
+  nickname: string | null;
+  summary: string | null;
+  stance: string | null;
+  role: string | null;
+  roleTitle: string | null;
+  municipalityConnection: string | null;
+  isPublicByUser: boolean;
+  isPublicByAdmin: boolean;
+  featuredAt: string | null;
+  messages: Array<{
+    id: string;
+    role: "assistant" | "user";
+    content: string;
+    createdAt: string;
+  }>;
+};

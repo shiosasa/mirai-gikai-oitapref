@@ -14,7 +14,11 @@ import {
 import {
   deleteElectionCandidate,
   findCandidatesByElectionId,
+  findElectionInterviewConfigByElectionId,
+  updateElectionReportAdminVisibility,
+  updateElectionReportFeatured,
   upsertElectionCandidate,
+  upsertElectionInterviewStatus,
   upsertElectionSetting,
 } from "../repositories/election-repository";
 
@@ -143,4 +147,84 @@ export async function uploadCandidateAvatarAction(formData: FormData) {
     .getPublicUrl(path);
 
   return { url: publicUrlData.publicUrl };
+}
+
+export async function loadElectionInterviewConfigAction(electionId: string) {
+  await requireAdmin();
+  return findElectionInterviewConfigByElectionId(electionId);
+}
+
+export async function toggleElectionInterviewAction(
+  electionId: string,
+  electionTitle: string,
+  enabled: boolean
+) {
+  await requireAdmin();
+  try {
+    const data = await upsertElectionInterviewStatus(
+      electionId,
+      electionTitle,
+      enabled
+    );
+    revalidatePath("/elections");
+    const invalidated = await invalidateWebCache([
+      WEB_CACHE_TAGS.ELECTIONS,
+      WEB_CACHE_TAGS.INTERVIEW_CONFIGS,
+    ]);
+    return {
+      data,
+      warning: invalidated
+        ? undefined
+        : "保存は完了しましたが、公開サイトのキャッシュ更新に失敗しました。",
+    };
+  } catch (error) {
+    return {
+      error:
+        error instanceof Error
+          ? error.message
+          : "AIインタビュー設定を更新できませんでした",
+    };
+  }
+}
+
+export async function updateElectionReportAdminVisibilityAction(
+  slug: string,
+  reportId: string,
+  isPublicByAdmin: boolean
+) {
+  await requireAdmin();
+  try {
+    await updateElectionReportAdminVisibility(reportId, isPublicByAdmin);
+    revalidatePath(`/election/${slug}/reports`);
+    await invalidateWebCache([WEB_CACHE_TAGS.ELECTIONS]);
+    return { success: true };
+  } catch (error) {
+    return {
+      error:
+        error instanceof Error
+          ? error.message
+          : "管理者公開状態の更新に失敗しました",
+    };
+  }
+}
+
+export async function toggleElectionReportFeaturedAction(
+  slug: string,
+  reportId: string,
+  featured: boolean
+) {
+  await requireAdmin();
+  try {
+    await updateElectionReportFeatured(reportId, featured);
+    revalidatePath(`/election/${slug}/reports`);
+    await invalidateWebCache([WEB_CACHE_TAGS.ELECTIONS]);
+    return { success: true };
+  } catch (error) {
+    return {
+      error:
+        error instanceof Error
+          ? error.message
+          : "「みんなの生の声」掲載状態の更新に失敗しました",
+    };
+  }
 }

@@ -60,3 +60,11 @@ export type ElectionCandidate = {
   created_at: string;
   updated_at: string;
 };
+
+export type ElectionFeaturedVoice = {
+  reportId: string;
+  municipalityConnectionLabel: string | null;
+  stance: string | null;
+  roleLabel: string | null;
+  summary: string;
+};

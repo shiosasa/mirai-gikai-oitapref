@@ -1506,9 +1506,10 @@ export type Database = {
       }
       interview_configs: {
         Row: {
-          bill_id: string
+          bill_id: string | null
           chat_model: string | null
           created_at: string
+          election_id: string | null
           estimated_duration: number | null
           id: string
           knowledge_source: string | null
@@ -1519,9 +1520,10 @@ export type Database = {
           updated_at: string
         }
         Insert: {
-          bill_id: string
+          bill_id?: string | null
           chat_model?: string | null
           created_at?: string
+          election_id?: string | null
           estimated_duration?: number | null
           id?: string
           knowledge_source?: string | null
@@ -1532,9 +1534,10 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          bill_id?: string
+          bill_id?: string | null
           chat_model?: string | null
           created_at?: string
+          election_id?: string | null
           estimated_duration?: number | null
           id?: string
           knowledge_source?: string | null
@@ -1550,6 +1553,13 @@ export type Database = {
             columns: ["bill_id"]
             isOneToOne: false
             referencedRelation: "bills"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "interview_configs_election_id_fkey"
+            columns: ["election_id"]
+            isOneToOne: false
+            referencedRelation: "election_settings"
             referencedColumns: ["id"]
           },
         ]

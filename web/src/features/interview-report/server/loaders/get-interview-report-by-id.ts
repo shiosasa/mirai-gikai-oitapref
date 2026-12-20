@@ -7,8 +7,16 @@ import {
 import type { InterviewReport } from "../../shared/types";
 import { findReportWithSessionById } from "../repositories/interview-report-repository";
 
+export type InterviewReportElectionInfo = {
+  id: string;
+  slug: string;
+  title: string;
+};
+
 export type InterviewReportWithSessionInfo = InterviewReport & {
-  bill_id: string;
+  bill_id: string | null;
+  election_id: string | null;
+  election: InterviewReportElectionInfo | null;
   session_started_at: string;
   session_completed_at: string | null;
 };
@@ -43,7 +51,14 @@ export async function getInterviewReportById(
     user_id: string;
     started_at: string;
     completed_at: string | null;
-    interview_configs: { bill_id: string } | null;
+    interview_configs: {
+      bill_id: string | null;
+      election_id: string | null;
+      election_settings:
+        | InterviewReportElectionInfo
+        | InterviewReportElectionInfo[]
+        | null;
+    } | null;
   } | null;
 
   if (!session) {
@@ -68,11 +83,18 @@ export async function getInterviewReportById(
     return null;
   }
 
+  const electionRaw = session.interview_configs.election_settings;
+  const election = Array.isArray(electionRaw)
+    ? (electionRaw[0] ?? null)
+    : (electionRaw ?? null);
+
   // レポートデータを返す
   const { interview_sessions: _, ...reportData } = report;
   return {
     ...reportData,
     bill_id: session.interview_configs.bill_id,
+    election_id: session.interview_configs.election_id,
+    election,
     session_started_at: session.started_at,
     session_completed_at: session.completed_at,
   };

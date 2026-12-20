@@ -23,6 +23,8 @@ import {
   ExternalLink,
   FileText,
   Info,
+  MessageSquare,
+  MessageSquareQuote,
   Sparkles,
   User,
   Vote,
@@ -33,8 +35,14 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { siteConfig } from "@/config/site.config";
+import {
+  stanceLabels,
+  stanceTextColors,
+} from "@/features/interview-report/shared/constants";
+import { cn } from "@/lib/utils";
 import type {
   ElectionCandidate,
+  ElectionFeaturedVoice,
   ElectionSetting,
 } from "../../shared/types/election";
 import { getElectionResultBadgeClass } from "../../shared/utils/election-result-badge";
@@ -43,13 +51,20 @@ import { ElectionSocialIcon } from "./election-social-icon";
 type Props = {
   setting: ElectionSetting;
   candidates: ElectionCandidate[];
+  hasInterview?: boolean;
+  featuredVoices?: ElectionFeaturedVoice[];
 };
 
 const SOCIAL_LABEL_MAP = new Map<string, string>(
   ELECTION_SOCIAL_LINK_TYPES.map((item) => [item.type, item.label])
 );
 
-export function ElectionSpecialView({ setting, candidates }: Props) {
+export function ElectionSpecialView({
+  setting,
+  candidates,
+  hasInterview = false,
+  featuredVoices = [],
+}: Props) {
   const sortedCandidates = sortCandidatesByKana(candidates);
   const candidateTerm = getCandidateTermByNoticeDate(setting.notice_date);
   const hasAnyResult = sortedCandidates.some(
@@ -68,6 +83,11 @@ export function ElectionSpecialView({ setting, candidates }: Props) {
   const [showComparison, setShowComparison] = useState(
     visibleCandidates.length <= 12
   );
+  const [showAllVoices, setShowAllVoices] = useState(false);
+  const displayedVoices = showAllVoices
+    ? featuredVoices
+    : featuredVoices.slice(0, 3);
+  const remainingVoicesCount = Math.max(0, featuredVoices.length - 3);
 
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6">
@@ -524,6 +544,117 @@ export function ElectionSpecialView({ setting, candidates }: Props) {
                   </div>
                 </details>
               ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* 匿名AIインタビュー ＋ みんなの生の声（一体カード） */}
+      {(hasInterview || featuredVoices.length > 0) && (
+        <section
+          aria-labelledby="election-interview-heading"
+          className="overflow-hidden rounded-2xl border border-brand-accent bg-card shadow-xs"
+        >
+          {hasInterview && (
+            <div className="space-y-3 bg-brand-light/40 p-6">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="space-y-1.5">
+                  <p className="inline-flex items-center gap-1.5 text-xs font-bold text-brand">
+                    <MessageSquare aria-hidden="true" className="size-3.5" />
+                    匿名AIインタビュー
+                  </p>
+                  <h2
+                    id="election-interview-heading"
+                    className="text-lg font-bold text-mirai-text sm:text-xl"
+                  >
+                    選挙や{siteConfig.municipalityKind}
+                    政への声を聞かせてください
+                  </h2>
+                  <p className="text-xs leading-relaxed text-mirai-text-secondary sm:text-sm">
+                    投票に行く予定の方も、迷っている方や行かない予定の方も、有権者でない方も歓迎です。AIが中立な立場で4問ほどお聞きします（所要約5分）。
+                  </p>
+                </div>
+                <Link
+                  href={`/elections/${setting.slug}/interview`}
+                  className="inline-flex shrink-0 items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90"
+                >
+                  <span>AIインタビューに参加する</span>
+                  <ArrowRight aria-hidden="true" className="size-4" />
+                </Link>
+              </div>
+            </div>
+          )}
+
+          {featuredVoices.length > 0 && (
+            <div
+              className={cn(
+                "space-y-4 p-6",
+                hasInterview && "border-t border-brand-accent/60"
+              )}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="flex items-center gap-1.5 text-base font-bold text-mirai-text">
+                  <MessageSquareQuote
+                    aria-hidden="true"
+                    className="size-4 text-brand"
+                  />
+                  みんなの生の声（{featuredVoices.length}件）
+                </h3>
+              </div>
+              <ul className="grid gap-3 md:grid-cols-3">
+                {displayedVoices.map((voice) => (
+                  <li
+                    key={voice.reportId}
+                    className="flex flex-col justify-between space-y-2 rounded-xl border border-mirai-border bg-mirai-surface p-4"
+                  >
+                    <div className="space-y-2">
+                      {(voice.municipalityConnectionLabel ||
+                        voice.roleLabel ||
+                        voice.stance) && (
+                        <p className="flex flex-wrap items-center gap-x-2 text-xs text-mirai-text-secondary">
+                          {voice.municipalityConnectionLabel && (
+                            <span>{voice.municipalityConnectionLabel}</span>
+                          )}
+                          {voice.roleLabel && <span>{voice.roleLabel}</span>}
+                          {voice.stance && stanceLabels[voice.stance] && (
+                            <span
+                              className={cn(
+                                "font-semibold",
+                                stanceTextColors[voice.stance]
+                              )}
+                            >
+                              {stanceLabels[voice.stance]}
+                            </span>
+                          )}
+                        </p>
+                      )}
+                      <p className="line-clamp-4 text-sm leading-relaxed text-mirai-text">
+                        {voice.summary}
+                      </p>
+                    </div>
+                    <Link
+                      href={`/report/${voice.reportId}`}
+                      className="inline-block text-xs font-semibold text-brand hover:underline"
+                    >
+                      インタビューレポートを読む →
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              {remainingVoicesCount > 0 && (
+                <div className="flex justify-center pt-1">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowAllVoices((prev) => !prev)}
+                  >
+                    {showAllVoices
+                      ? "閉じる"
+                      : `続きを見る（残り${remainingVoicesCount}件）`}
+                  </Button>
+                </div>
+              )}
             </div>
           )}
         </section>

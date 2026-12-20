@@ -32,7 +32,8 @@ import { QuickReplyButtons } from "./quick-reply-buttons";
 const tone = siteConfig.interviewTone;
 
 interface InterviewChatClientProps {
-  billId: string;
+  billId?: string | null;
+  interviewConfigId?: string;
   sessionId: string;
   /** 初期表示の挨拶に使う議案タイトル */
   billTitle?: string;
@@ -54,6 +55,7 @@ interface InterviewChatClientProps {
 
 export function InterviewChatClient({
   billId,
+  interviewConfigId,
   sessionId,
   billTitle,
   initialMessages,
@@ -83,6 +85,7 @@ export function InterviewChatClient({
     handleRetry,
   } = useInterviewChat({
     billId,
+    interviewConfigId,
     initialMessages,
   });
 
@@ -297,7 +300,7 @@ export function InterviewChatClient({
           {(stage === "summary" || stage === "summary_complete") && (
             <InterviewSummaryInput
               sessionId={sessionId}
-              billId={billId}
+              billId={billId ?? ""}
               hasReport={hasReport}
               previewToken={previewToken}
               input={input}

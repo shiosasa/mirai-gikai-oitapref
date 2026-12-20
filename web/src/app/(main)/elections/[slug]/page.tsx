@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Container } from "@/components/layouts/container";
 import { ElectionSpecialView } from "@/features/elections/client/components/election-special-view";
-import { findElectionBySlug } from "@/features/elections/server/repositories/election-repository";
+import {
+  findElectionBySlug,
+  findElectionFeaturedVoices,
+} from "@/features/elections/server/repositories/election-repository";
+import { getInterviewConfigByElectionId } from "@/features/interview-config/server/loaders/get-interview-config";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -58,5 +62,17 @@ export default async function ElectionDetailPage({ params }: Props) {
     );
   }
 
-  return <ElectionSpecialView setting={setting} candidates={candidates} />;
+  const [interviewConfig, featuredVoices] = await Promise.all([
+    getInterviewConfigByElectionId(setting.id),
+    findElectionFeaturedVoices(setting.id),
+  ]);
+
+  return (
+    <ElectionSpecialView
+      setting={setting}
+      candidates={candidates}
+      hasInterview={Boolean(interviewConfig)}
+      featuredVoices={featuredVoices}
+    />
+  );
 }
