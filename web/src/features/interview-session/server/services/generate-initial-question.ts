@@ -7,7 +7,10 @@ import {
 import { generateText, type LanguageModel, Output } from "ai";
 import { siteConfig } from "@/config/site.config";
 import { getBillByIdAdmin } from "@/features/bills/server/loaders/get-bill-by-id-admin";
-import { getInterviewConfigByIdAdmin } from "@/features/interview-config/server/loaders/get-interview-config-admin";
+import {
+  getInterviewConfigAdmin,
+  getInterviewConfigByIdAdmin,
+} from "@/features/interview-config/server/loaders/get-interview-config-admin";
 import { getInterviewQuestions } from "@/features/interview-config/server/loaders/get-interview-questions";
 import { DEFAULT_INTERVIEW_CHAT_MODEL } from "@/lib/ai/models";
 import { interviewChatTextSchema } from "../../shared/schemas";
@@ -46,7 +49,9 @@ export async function generateInitialQuestion({
     // インタビュー設定と議案情報を取得
     // どちらもサーバーサイドでの生成処理のため、常にAdmin用（非公開制限なし）を使用する
     const [interviewConfig, bill, questions] = await Promise.all([
-      getInterviewConfigByIdAdmin(interviewConfigId),
+      billId
+        ? getInterviewConfigAdmin(billId)
+        : getInterviewConfigByIdAdmin(interviewConfigId),
       billId ? getBillByIdAdmin(billId) : Promise.resolve(null),
       getInterviewQuestions(interviewConfigId),
     ]);
