@@ -49,7 +49,7 @@ import {
 import { generateDefaultConfigName } from "../../shared/utils/default-config-name";
 
 interface InterviewConfigFormProps {
-  billId: string;
+  billId?: string | null;
   config: InterviewConfig | null;
   aiGeneratedThemes?: string[] | null;
   onAiThemesApplied?: () => void;
@@ -122,7 +122,7 @@ export function InterviewConfigForm({
     setIsSubmitting(true);
     try {
       const result = isNew
-        ? await createInterviewConfig(billId, data)
+        ? await createInterviewConfig(billId ?? "", data)
         : await updateInterviewConfig(config.id, data);
 
       if (result.success) {
@@ -132,7 +132,9 @@ export function InterviewConfigForm({
             await onConfigCreated(result.data.id);
           }
           toast.success("インタビュー設定を作成しました");
-          router.push(`/bills/${billId}/interview/${result.data.id}/edit`);
+          if (billId) {
+            router.push(`/bills/${billId}/interview/${result.data.id}/edit`);
+          }
         } else {
           toast.success("インタビュー設定を保存しました");
           router.refresh();
@@ -150,7 +152,7 @@ export function InterviewConfigForm({
 
   const [isPreviewing, setIsPreviewing] = useState(false);
   const handlePreview = async () => {
-    if (!config) {
+    if (!config || !billId) {
       toast.error("プレビューは設定保存後に利用できます");
       return;
     }
@@ -190,7 +192,7 @@ export function InterviewConfigForm({
 
   return (
     <div className="space-y-4">
-      {config && (
+      {config && billId && (
         <div className="flex justify-end">
           <Button
             type="button"
