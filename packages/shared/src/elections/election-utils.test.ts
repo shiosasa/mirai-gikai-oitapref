@@ -3,15 +3,20 @@ import {
   extractDistinctDistricts,
   filterCandidatesByDistrict,
   formatDateWithWeekdayJa,
+  formatVoteCountJa,
+  getCandidateTermByNoticeDate,
+  getElectionResultBadgeLabel,
   getPressSourceDisplayLabel,
   isValidHttpUrl,
   normalizeAnswerRecord,
   normalizeCandidateStatus,
   normalizeContactStatus,
+  normalizeElectionResult,
   normalizeIssueFields,
   normalizePressSources,
   normalizeSocialLinks,
   normalizeSourceCategory,
+  normalizeVoteCount,
   resolveEffectiveIssueFields,
   shouldShowElectionOnTop,
   sortCandidatesByKana,
@@ -138,5 +143,54 @@ describe("normalizers", () => {
     expect(formatDateWithWeekdayJa(null)).toBe("未定");
     expect(formatDateWithWeekdayJa("2027-04-11")).toContain("2027年4月11日");
     expect(formatDateWithWeekdayJa("2027-04-11")).toContain("日");
+  });
+});
+
+describe("getCandidateTermByNoticeDate", () => {
+  it("returns 立候補予定者 when notice_date is null, invalid, or in the future", () => {
+    expect(getCandidateTermByNoticeDate(null, "2027-03-25")).toBe(
+      "立候補予定者"
+    );
+    expect(getCandidateTermByNoticeDate("", "2027-03-25")).toBe("立候補予定者");
+    expect(getCandidateTermByNoticeDate("2027-03-25", "2027-03-24")).toBe(
+      "立候補予定者"
+    );
+  });
+
+  it("switches to 立候補者 on and after notice_date (JST)", () => {
+    expect(getCandidateTermByNoticeDate("2027-03-25", "2027-03-25")).toBe(
+      "立候補者"
+    );
+    expect(getCandidateTermByNoticeDate("2027-03-25", "2027-04-11")).toBe(
+      "立候補者"
+    );
+  });
+});
+
+describe("election_result and vote_count helpers", () => {
+  it("normalizes election_result and resolves badge labels without negative labels", () => {
+    expect(normalizeElectionResult("none")).toBe("none");
+    expect(normalizeElectionResult("projected")).toBe("projected");
+    expect(normalizeElectionResult("elected")).toBe("elected");
+    expect(normalizeElectionResult("uncontested")).toBe("uncontested");
+    expect(normalizeElectionResult("lost")).toBe("none");
+    expect(normalizeElectionResult(null)).toBe("none");
+
+    expect(getElectionResultBadgeLabel("none")).toBeNull();
+    expect(getElectionResultBadgeLabel("projected")).toBe("当確");
+    expect(getElectionResultBadgeLabel("elected")).toBe("当選");
+    expect(getElectionResultBadgeLabel("uncontested")).toBe("無投票当選");
+  });
+
+  it("normalizes and formats non-negative integer vote counts", () => {
+    expect(normalizeVoteCount(0)).toBe(0);
+    expect(normalizeVoteCount(123456)).toBe(123456);
+    expect(normalizeVoteCount(-1)).toBeNull();
+    expect(normalizeVoteCount(12.5)).toBeNull();
+    expect(normalizeVoteCount(null)).toBeNull();
+
+    expect(formatVoteCountJa(123456)).toBe("123,456票");
+    expect(formatVoteCountJa(0)).toBe("0票");
+    expect(formatVoteCountJa(null)).toBeNull();
   });
 });

@@ -2,11 +2,14 @@ import {
   DEFAULT_ELECTION_ISSUE_FIELDS,
   ELECTION_CANDIDATE_STATUSES,
   ELECTION_CONTACT_STATUSES,
+  ELECTION_RESULTS,
   ELECTION_SOCIAL_LINK_TYPES,
   ELECTION_SOURCE_CATEGORIES,
   type ElectionCandidateStatus,
+  type ElectionCandidateTerm,
   type ElectionContactStatus,
   type ElectionIssueField,
+  type ElectionResult,
   type ElectionSocialLinkType,
   type ElectionSourceCategory,
 } from "./election-constants";
@@ -29,6 +32,9 @@ const VALID_SOCIAL_TYPES = new Set<string>(
 
 const VALID_CANDIDATE_STATUSES = new Set<string>(ELECTION_CANDIDATE_STATUSES);
 const VALID_CONTACT_STATUSES = new Set<string>(ELECTION_CONTACT_STATUSES);
+const VALID_ELECTION_RESULTS = new Set<string>(
+  ELECTION_RESULTS.map((item) => item.value)
+);
 const VALID_SOURCE_CATEGORIES = new Set<string>(
   ELECTION_SOURCE_CATEGORIES.map((c) => c.value)
 );
@@ -212,4 +218,65 @@ export function shouldShowElectionOnTop(setting: {
   show_on_top: boolean;
 }): boolean {
   return setting.is_published && setting.show_on_top;
+}
+
+const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Returns today's date in JST (`YYYY-MM-DD`). */
+export function getTodayJstDateString(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Tokyo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+}
+
+/**
+ * Switches between "立候補予定者" (before notice_date) and "立候補者"
+ * (on or after notice_date) using JST calendar dates.
+ */
+export function getCandidateTermByNoticeDate(
+  noticeDate: string | null,
+  todayJst: string = getTodayJstDateString()
+): ElectionCandidateTerm {
+  const normalizedNotice = noticeDate?.trim() ?? "";
+  if (
+    !ISO_DATE_PATTERN.test(normalizedNotice) ||
+    !ISO_DATE_PATTERN.test(todayJst)
+  ) {
+    return "立候補予定者";
+  }
+  return todayJst >= normalizedNotice ? "立候補者" : "立候補予定者";
+}
+
+/** Normalizes persisted election_result values, defaulting unknown values to "none". */
+export function normalizeElectionResult(value: unknown): ElectionResult {
+  if (typeof value === "string" && VALID_ELECTION_RESULTS.has(value)) {
+    return value as ElectionResult;
+  }
+  return "none";
+}
+
+/** Returns display badge label for non-"none" election results, or null. */
+export function getElectionResultBadgeLabel(
+  result: ElectionResult
+): string | null {
+  const entry = ELECTION_RESULTS.find((item) => item.value === result);
+  return entry?.badgeLabel ?? null;
+}
+
+/** Normalizes vote_count to a non-negative integer or null. */
+export function normalizeVoteCount(value: unknown): number | null {
+  if (typeof value === "number" && Number.isInteger(value) && value >= 0) {
+    return value;
+  }
+  return null;
+}
+
+/** Formats a non-negative integer vote count in Japanese locale (e.g. "123,456票"). */
+export function formatVoteCountJa(voteCount: number | null): string | null {
+  const normalized = normalizeVoteCount(voteCount);
+  if (normalized === null) return null;
+  return `${normalized.toLocaleString("ja-JP")}票`;
 }

@@ -1,6 +1,7 @@
 import {
   ELECTION_CANDIDATE_STATUSES,
   ELECTION_CONTACT_STATUSES,
+  ELECTION_RESULTS,
   ELECTION_SOCIAL_LINK_TYPES,
   ELECTION_SOURCE_CATEGORIES,
 } from "@mirai-gikai/shared/elections/election-constants";
@@ -65,6 +66,11 @@ export const electionSettingSchema = z.object({
 const sourceCategories = ELECTION_SOURCE_CATEGORIES.map((c) => c.value) as [
   (typeof ELECTION_SOURCE_CATEGORIES)[number]["value"],
   ...(typeof ELECTION_SOURCE_CATEGORIES)[number]["value"][],
+];
+
+const electionResultValues = ELECTION_RESULTS.map((r) => r.value) as [
+  (typeof ELECTION_RESULTS)[number]["value"],
+  ...(typeof ELECTION_RESULTS)[number]["value"][],
 ];
 
 const socialLinkTypes = ELECTION_SOCIAL_LINK_TYPES.map((item) => item.type) as [
@@ -134,6 +140,16 @@ export const electionCandidateSchema = z.object({
     .trim()
     .transform((v) => (v === "" ? null : v))
     .nullable()
+    .optional(),
+  election_result: z.enum(electionResultValues).default("none"),
+  vote_count: z
+    .union([
+      z
+        .number()
+        .int("得票数は整数で入力してください")
+        .min(0, "得票数は0以上で入力してください"),
+      z.null(),
+    ])
     .optional(),
   is_published: z.boolean(),
 });

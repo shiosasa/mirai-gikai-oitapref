@@ -5,14 +5,18 @@ import {
   ELECTION_CANDIDATE_STATUSES,
   ELECTION_CONTACT_STATUSES,
   ELECTION_DIRECT_QUESTIONS,
+  ELECTION_RESULTS,
   ELECTION_SOCIAL_LINK_TYPES,
   ELECTION_SOURCE_CATEGORIES,
   type ElectionIssueField,
+  type ElectionResult,
   OITA_PREF_DISTRICTS,
 } from "@mirai-gikai/shared/elections/election-constants";
 import {
   type ElectionPressSource,
   type ElectionSocialLink,
+  formatVoteCountJa,
+  getElectionResultBadgeLabel,
   resolveEffectiveIssueFields,
   sortCandidatesByKana,
 } from "@mirai-gikai/shared/elections/election-utils";
@@ -99,6 +103,8 @@ function createEmptyCandidate(setting: AdminElectionSetting): Omit<
     official_url: null,
     sns_url: null,
     source_note: null,
+    election_result: "none",
+    vote_count: null,
     is_published: false,
   };
 }
@@ -797,6 +803,16 @@ export function ElectionManagerClient({
                       <span className="rounded-full border px-2 py-0.5 text-xs">
                         回答：{c.contact_status}
                       </span>
+                      {getElectionResultBadgeLabel(c.election_result) && (
+                        <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
+                          {getElectionResultBadgeLabel(c.election_result)}
+                        </span>
+                      )}
+                      {formatVoteCountJa(c.vote_count) && (
+                        <span className="rounded-full border px-2 py-0.5 text-xs font-medium">
+                          {formatVoteCountJa(c.vote_count)}
+                        </span>
+                      )}
                     </div>
                     <p className="text-xs text-muted-foreground">
                       推薦・支持：{c.party_support || "未発表"}
@@ -1025,6 +1041,64 @@ export function ElectionManagerClient({
                     })
                   }
                   placeholder="例：無所属 / 未発表"
+                  className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="candidate-election-result"
+                  className="text-xs font-semibold"
+                >
+                  開票結果・当選区分（任意・落選表記なし）
+                </label>
+                <select
+                  id="candidate-election-result"
+                  value={editingCandidate.election_result}
+                  onChange={(e) =>
+                    setEditingCandidate({
+                      ...editingCandidate,
+                      election_result: e.target.value as ElectionResult,
+                    })
+                  }
+                  className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                >
+                  {ELECTION_RESULTS.map((item) => (
+                    <option key={item.value} value={item.value}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="candidate-vote-count"
+                  className="text-xs font-semibold"
+                >
+                  得票数（任意・未入力なら公開画面では非表示）
+                </label>
+                <input
+                  id="candidate-vote-count"
+                  type="number"
+                  min={0}
+                  step={1}
+                  value={editingCandidate.vote_count ?? ""}
+                  onChange={(e) => {
+                    const raw = e.target.value.trim();
+                    if (!raw) {
+                      setEditingCandidate({
+                        ...editingCandidate,
+                        vote_count: null,
+                      });
+                      return;
+                    }
+                    const parsed = Number(raw);
+                    setEditingCandidate({
+                      ...editingCandidate,
+                      vote_count:
+                        Number.isInteger(parsed) && parsed >= 0 ? parsed : null,
+                    });
+                  }}
+                  placeholder="例：123456"
                   className="w-full rounded-md border bg-background px-3 py-2 text-sm"
                 />
               </div>

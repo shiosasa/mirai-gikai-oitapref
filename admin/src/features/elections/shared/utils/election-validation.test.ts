@@ -73,6 +73,8 @@ describe("electionCandidateSchema", () => {
       direct_headline: "子育てと防災に注力",
       direct_answers: { priority_policy: "子ども医療費の無償化拡充" },
       answered_at: "2027-02-01",
+      election_result: "elected",
+      vote_count: 123456,
       is_published: false,
     });
 
@@ -80,6 +82,34 @@ describe("electionCandidateSchema", () => {
     if (result.success) {
       expect(result.data.district).toBeNull();
       expect(result.data.avatar_url).toBeNull();
+      expect(result.data.election_result).toBe("elected");
+      expect(result.data.vote_count).toBe(123456);
     }
+  });
+
+  it("rejects negative vote_count and invalid election_result", () => {
+    const result = electionCandidateSchema.safeParse({
+      election_id: "11111111-1111-4111-8111-111111111111",
+      election_slug: "oita-pref-governor-2027",
+      name: "大分 太郎",
+      kana: "おおいた たろう",
+      status: "現職",
+      party_support: "無所属",
+      profile_summary: "",
+      policy_tags: [],
+      social_links: [],
+      press_summary: "",
+      press_sources: [],
+      is_ai_summarized: false,
+      issue_answers: {},
+      contact_status: "未依頼",
+      direct_headline: "",
+      direct_answers: {},
+      election_result: "lost",
+      vote_count: -10,
+      is_published: false,
+    });
+
+    expect(result.success).toBe(false);
   });
 });

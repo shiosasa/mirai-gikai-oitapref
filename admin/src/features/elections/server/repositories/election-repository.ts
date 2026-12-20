@@ -3,10 +3,12 @@ import {
   normalizeAnswerRecord,
   normalizeCandidateStatus,
   normalizeContactStatus,
+  normalizeElectionResult,
   normalizeIssueFields,
   normalizePressSources,
   normalizeSocialLinks,
   normalizeSourceCategory,
+  normalizeVoteCount,
   sortCandidatesByKana,
 } from "@mirai-gikai/shared/elections/election-utils";
 import { createAdminClient } from "@mirai-gikai/supabase";
@@ -76,6 +78,8 @@ function mapCandidateRow(row: Record<string, unknown>): AdminElectionCandidate {
       typeof row.official_url === "string" ? row.official_url : null,
     sns_url: typeof row.sns_url === "string" ? row.sns_url : null,
     source_note: typeof row.source_note === "string" ? row.source_note : null,
+    election_result: normalizeElectionResult(row.election_result),
+    vote_count: normalizeVoteCount(row.vote_count),
     is_published: Boolean(row.is_published),
     created_at: String(row.created_at ?? ""),
     updated_at: String(row.updated_at ?? ""),
@@ -192,6 +196,8 @@ export async function upsertElectionCandidate(
     official_url: input.official_url ?? null,
     sns_url: input.sns_url ?? null,
     source_note: input.source_note ?? null,
+    election_result: input.election_result,
+    vote_count: input.vote_count ?? null,
     is_published: input.is_published,
     updated_at: new Date().toISOString(),
   };
