@@ -841,6 +841,11 @@ export function ElectionManagerClient({
                     </>
                   )}
                 </Button>
+                <Link href={`/election/${settingDraft.slug}/interview/edit`}>
+                  <Button type="button" size="sm" variant="outline">
+                    質問・インタビュー内容を編集 →
+                  </Button>
+                </Link>
                 <Link href={`/election/${settingDraft.slug}/reports`}>
                   <Button type="button" size="sm" variant="outline">
                     「みんなの生の声」・回答レポート管理 →
