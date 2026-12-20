@@ -13,11 +13,15 @@ import {
   shouldShowElectionOnTop,
   sortCandidatesByKana,
 } from "@mirai-gikai/shared/elections/election-utils";
+import type { MunicipalityConnection } from "@mirai-gikai/shared/interview/municipality-connection";
+import { getMunicipalityConnectionLabel } from "@mirai-gikai/shared/interview/municipality-connection";
 import { createAdminClient } from "@mirai-gikai/supabase";
 import { unstable_cache } from "next/cache";
+import { formatRoleLabel } from "@/features/interview-report/shared/constants";
 import { CACHE_TAGS } from "@/lib/cache-tags";
 import type {
   ElectionCandidate,
+  ElectionFeaturedVoice,
   ElectionSetting,
 } from "../../shared/types/election";
 
@@ -243,5 +247,48 @@ export const findElectionCandidateById = unstable_cache(
   {
     revalidate: 300,
     tags: [CACHE_TAGS.ELECTIONS],
+  }
+);
+
+export const findElectionFeaturedVoices = unstable_cache(
+  async (electionId: string): Promise<ElectionFeaturedVoice[]> => {
+    const supabase = createAdminClient();
+    const { data, error } = await supabase
+      .from("interview_report")
+      .select(
+        "id, stance, role, role_title, municipality_connection, summary, topic_voice_featured_at, interview_sessions!inner(interview_configs!inner(election_id))"
+      )
+      .eq("is_public_by_admin", true)
+      .eq("is_public_by_user", true)
+      .not("topic_voice_featured_at", "is", null)
+      .eq("interview_sessions.interview_configs.election_id", electionId)
+      .order("topic_voice_featured_at", { ascending: true });
+
+    if (error) {
+      console.error("Failed to fetch election featured voices:", error);
+      return [];
+    }
+
+    return (data ?? []).flatMap((row): ElectionFeaturedVoice[] => {
+      const summary = typeof row.summary === "string" ? row.summary.trim() : "";
+      if (!summary) return [];
+      return [
+        {
+          reportId: String(row.id),
+          municipalityConnectionLabel: getMunicipalityConnectionLabel(
+            (row.municipality_connection as MunicipalityConnection | null) ??
+              null
+          ),
+          stance: row.stance ?? null,
+          roleLabel: row.role_title || formatRoleLabel(row.role),
+          summary,
+        },
+      ];
+    });
+  },
+  ["election-featured-voices"],
+  {
+    revalidate: 300,
+    tags: [CACHE_TAGS.ELECTIONS, CACHE_TAGS.INTERVIEW_CONFIGS],
   }
 );

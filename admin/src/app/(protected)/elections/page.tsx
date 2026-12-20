@@ -2,15 +2,19 @@ import { ElectionManagerClient } from "@/features/elections/client/components/el
 import {
   findAllElectionSettings,
   findCandidatesByElectionId,
+  findElectionInterviewConfigByElectionId,
 } from "@/features/elections/server/repositories/election-repository";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminElectionsPage() {
   const settings = await findAllElectionSettings();
-  const initialCandidates = settings[0]
-    ? await findCandidatesByElectionId(settings[0].id)
-    : [];
+  const [initialCandidates, initialInterviewConfig] = settings[0]
+    ? await Promise.all([
+        findCandidatesByElectionId(settings[0].id),
+        findElectionInterviewConfigByElectionId(settings[0].id),
+      ])
+    : [[], null];
 
   return (
     <div className="container mx-auto max-w-6xl space-y-6 py-8">
@@ -23,6 +27,7 @@ export default async function AdminElectionsPage() {
       <ElectionManagerClient
         initialSettings={settings}
         initialCandidates={initialCandidates}
+        initialInterviewConfig={initialInterviewConfig}
       />
     </div>
   );

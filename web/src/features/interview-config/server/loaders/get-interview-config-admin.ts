@@ -2,6 +2,7 @@ import type { Database } from "@mirai-gikai/supabase";
 import { unstable_cache } from "next/cache";
 import { CACHE_TAGS } from "@/lib/cache-tags";
 import {
+  findInterviewConfigById,
   findLatestInterviewConfigByBillId,
   findPublicInterviewConfigByBillId,
 } from "../repositories/interview-config-repository";
@@ -18,6 +19,29 @@ export async function getInterviewConfigAdmin(
 ): Promise<InterviewConfig | null> {
   return _getCachedInterviewConfigAdmin(billId);
 }
+
+export async function getInterviewConfigByIdAdmin(
+  configId: string
+): Promise<InterviewConfig | null> {
+  return _getCachedInterviewConfigByIdAdmin(configId);
+}
+
+const _getCachedInterviewConfigByIdAdmin = unstable_cache(
+  async (configId: string): Promise<InterviewConfig | null> => {
+    const { data, error } = await findInterviewConfigById(configId);
+    if (error) {
+      if (error.code === "PGRST116") return null;
+      console.error("Failed to fetch interview config by id:", error);
+      return null;
+    }
+    return data;
+  },
+  ["interview-config-by-id-admin"],
+  {
+    revalidate: 60,
+    tags: [CACHE_TAGS.INTERVIEW_CONFIGS, CACHE_TAGS.ELECTIONS],
+  }
+);
 
 const _getCachedInterviewConfigAdmin = unstable_cache(
   async (billId: string): Promise<InterviewConfig | null> => {

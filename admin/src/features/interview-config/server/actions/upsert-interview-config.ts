@@ -89,7 +89,9 @@ export async function updateInterviewConfig(
     if (validatedData.status === "public") {
       // まず現在の設定のbill_idを取得
       const currentConfig = await findInterviewConfigBillId(configId);
-      await closeOtherPublicConfigs(currentConfig.bill_id, configId);
+      if (currentConfig.bill_id) {
+        await closeOtherPublicConfigs(currentConfig.bill_id, configId);
+      }
     }
 
     // 更新
@@ -136,6 +138,13 @@ export async function duplicateInterviewConfig(
       return {
         success: false,
         error: "複製元のインタビュー設定が見つかりません",
+      };
+    }
+
+    if (!originalConfig.bill_id) {
+      return {
+        success: false,
+        error: "議案に紐づくインタビュー設定のみ複製できます",
       };
     }
 

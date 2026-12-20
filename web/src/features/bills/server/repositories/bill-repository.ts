@@ -625,5 +625,9 @@ export async function findPublicInterviewBillIds(
     return new Set();
   }
 
-  return new Set((data ?? []).map((row) => row.bill_id));
+  return new Set(
+    (data ?? [])
+      .map((row) => row.bill_id)
+      .filter((id): id is string => typeof id === "string")
+  );
 }

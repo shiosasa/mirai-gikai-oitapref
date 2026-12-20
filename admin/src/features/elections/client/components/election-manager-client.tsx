@@ -25,29 +25,35 @@ import {
   Eye,
   EyeOff,
   Loader2,
+  MessageSquare,
   Plus,
   Save,
   Sparkles,
   Trash2,
   Upload,
 } from "lucide-react";
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import {
   deleteElectionCandidateAction,
   loadElectionCandidatesAction,
+  loadElectionInterviewConfigAction,
   saveElectionCandidateAction,
   saveElectionSettingAction,
+  toggleElectionInterviewAction,
   uploadCandidateAvatarAction,
 } from "../../server/actions/election-actions";
 import type {
   AdminElectionCandidate,
+  AdminElectionInterviewConfig,
   AdminElectionSetting,
 } from "../../shared/types/election";
 
 type Props = {
   initialSettings: AdminElectionSetting[];
   initialCandidates: AdminElectionCandidate[];
+  initialInterviewConfig?: AdminElectionInterviewConfig | null;
 };
 
 type EditorTab = "basic" | "social" | "ai" | "direct";
@@ -112,6 +118,7 @@ function createEmptyCandidate(setting: AdminElectionSetting): Omit<
 export function ElectionManagerClient({
   initialSettings,
   initialCandidates,
+  initialInterviewConfig = null,
 }: Props) {
   const [settings, setSettings] =
     useState<AdminElectionSetting[]>(initialSettings);
@@ -124,6 +131,8 @@ export function ElectionManagerClient({
   const [isCreatingSetting, setIsCreatingSetting] = useState(
     initialSettings.length === 0
   );
+  const [interviewConfig, setInterviewConfig] =
+    useState<AdminElectionInterviewConfig | null>(initialInterviewConfig);
 
   const [candidates, setCandidates] = useState<AdminElectionCandidate[]>(
     sortCandidatesByKana(initialCandidates)
@@ -156,10 +165,41 @@ export function ElectionManagerClient({
     if (found) {
       setSettingDraft(found);
       startTransition(async () => {
-        const list = await loadElectionCandidatesAction(electionId);
+        const [list, config] = await Promise.all([
+          loadElectionCandidatesAction(electionId),
+          loadElectionInterviewConfigAction(electionId),
+        ]);
         setCandidates(sortCandidatesByKana(list));
+        setInterviewConfig(config);
       });
     }
+  }
+
+  function handleToggleElectionInterview(enabled: boolean) {
+    if (!selectedElectionId) return;
+    setFeedback(null);
+    startTransition(async () => {
+      const res = await toggleElectionInterviewAction(
+        selectedElectionId,
+        settingDraft.title || "選挙",
+        enabled
+      );
+      if (res.error) {
+        setFeedback({ type: "error", message: res.error });
+        return;
+      }
+      if (res.data) {
+        setInterviewConfig(res.data);
+      }
+      setFeedback({
+        type: res.warning ? "warning" : "success",
+        message:
+          res.warning ??
+          (enabled
+            ? "匿名AIインタビューを公開にしました。"
+            : "匿名AIインタビューを非公開にしました。"),
+      });
+    });
   }
 
   function handleStartNewElection() {
@@ -746,6 +786,70 @@ export function ElectionManagerClient({
             選挙設定を保存
           </Button>
         </div>
+
+        {/* 匿名AIインタビュー（みんなの生の声）設定カード */}
+        {!isCreatingSetting && selectedElectionId && settingDraft.slug && (
+          <div className="rounded-lg border bg-muted/30 p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <MessageSquare className="size-4 text-primary" />
+                  <h3 className="text-sm font-bold">
+                    匿名AIインタビュー（みんなの生の声）
+                  </h3>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+                      interviewConfig?.status === "public"
+                        ? "bg-emerald-100 text-emerald-800"
+                        : "bg-muted text-muted-foreground"
+                    }`}
+                  >
+                    {interviewConfig?.status === "public"
+                      ? "公開中"
+                      : interviewConfig
+                        ? "非公開"
+                        : "未設定"}
+                  </span>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  オンにすると一括回答モード（bulk）と初期4問でAIインタビューを公開します。
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={
+                    interviewConfig?.status === "public" ? "outline" : "default"
+                  }
+                  disabled={isPending}
+                  onClick={() =>
+                    handleToggleElectionInterview(
+                      interviewConfig?.status !== "public"
+                    )
+                  }
+                >
+                  {interviewConfig?.status === "public" ? (
+                    <>
+                      <EyeOff className="mr-1 size-3.5" />
+                      非公開にする
+                    </>
+                  ) : (
+                    <>
+                      <Eye className="mr-1 size-3.5" />
+                      公開をオンにする
+                    </>
+                  )}
+                </Button>
+                <Link href={`/election/${settingDraft.slug}/reports`}>
+                  <Button type="button" size="sm" variant="outline">
+                    「みんなの生の声」・回答レポート管理 →
+                  </Button>
+                </Link>
+              </div>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* 立候補予定者管理（既存選挙が選択されているとき） */}

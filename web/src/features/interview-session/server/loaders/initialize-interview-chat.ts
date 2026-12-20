@@ -1,8 +1,8 @@
 import "server-only";
 
+import type { LanguageModel } from "ai";
 import { getChatSupabaseUser } from "@/features/chat/server/utils/supabase-server";
 import { generateInitialQuestion } from "@/features/interview-session/server/services/generate-initial-question";
-import type { LanguageModel } from "ai";
 import type { InterviewMessage, InterviewSession } from "../../shared/types";
 import {
   createInterviewSessionRecord,
@@ -14,6 +14,7 @@ import type { GetUserFn } from "../utils/verify-session-ownership";
 type InitializeInterviewChatDeps = {
   getUser?: GetUserFn;
   model?: LanguageModel;
+  electionTitle?: string;
 };
 
 type InitializeInterviewChatResult = {
@@ -26,7 +27,7 @@ type InitializeInterviewChatResult = {
  * セッション取得/作成、メッセージ履歴取得、最初の質問生成を行う
  */
 export async function initializeInterviewChat(
-  billId: string,
+  billId: string | null,
   interviewConfigId: string,
   deps?: InitializeInterviewChatDeps
 ): Promise<InitializeInterviewChatResult> {
@@ -61,6 +62,7 @@ export async function initializeInterviewChat(
       sessionId: session.id,
       billId,
       interviewConfigId,
+      electionTitle: deps?.electionTitle,
       deps: { model: deps?.model },
     });
 

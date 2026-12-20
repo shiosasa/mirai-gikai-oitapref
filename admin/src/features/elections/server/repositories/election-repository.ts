@@ -14,6 +14,8 @@ import {
 import { createAdminClient } from "@mirai-gikai/supabase";
 import type {
   AdminElectionCandidate,
+  AdminElectionInterviewConfig,
+  AdminElectionReportItem,
   AdminElectionSetting,
 } from "../../shared/types/election";
 import type {
@@ -235,5 +237,289 @@ export async function deleteElectionCandidate(id: string): Promise<void> {
 
   if (error) {
     throw new Error(`立候補予定者を削除できませんでした: ${error.message}`);
+  }
+}
+
+const DEFAULT_ELECTION_INTERVIEW_KNOWLEDGE = [
+  "【中立性・公平性ルール】",
+  "・特定の立候補予定者、政党、会派を推奨または批判しないでください。",
+  "・選挙権の有無にかかわらず、有権者でない方の意見も歓迎して丁寧に聴き取ってください。",
+  "・「投票に行かない」「まだ決めていない」という理由も否定や説得をせず、フラットに受け止めて理由を聴き取ってください。",
+].join("\n");
+
+const DEFAULT_ELECTION_INTERVIEW_QUESTIONS = [
+  {
+    question_order: 1,
+    question:
+      "今回の選挙の有権者（投票できる方）ですか？普段の暮らしとの関わりとあわせて教えてください。",
+    quick_replies: [
+      "有権者です",
+      "有権者ではない（転入・未成年など）",
+      "答えたくない",
+    ],
+  },
+  {
+    question_order: 2,
+    question:
+      "今回の選挙で投票に行く予定はありますか？行く理由・行かない理由、または迷っている理由があれば教えてください。",
+    quick_replies: ["投票に行く予定", "まだ迷っている", "今回は行かない予定"],
+  },
+  {
+    question_order: 3,
+    question:
+      "これからの地域・県政について、どんな街や暮らしになってほしいですか？力を入れてほしいテーマがあれば教えてください。",
+    quick_replies: null,
+  },
+  {
+    question_order: 4,
+    question:
+      "投票先を選ぶうえで重視したい視点や、候補者・県政へ伝えたい自由なメッセージがあれば教えてください。",
+    quick_replies: null,
+  },
+];
+
+export async function findElectionInterviewConfigByElectionId(
+  electionId: string
+): Promise<AdminElectionInterviewConfig | null> {
+  const supabase = createAdminClient();
+  const { data, error } = await supabase
+    .from("interview_configs")
+    .select("id, election_id, status, mode")
+    .eq("election_id", electionId)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(`インタビュー設定を取得できませんでした: ${error.message}`);
+  }
+  if (!data || !data.election_id) return null;
+
+  return {
+    id: data.id,
+    election_id: data.election_id,
+    status: data.status,
+    mode: data.mode,
+  };
+}
+
+export async function upsertElectionInterviewStatus(
+  electionId: string,
+  electionTitle: string,
+  enabled: boolean
+): Promise<AdminElectionInterviewConfig> {
+  const supabase = createAdminClient();
+  const targetStatus = enabled ? "public" : "closed";
+  const existing = await findElectionInterviewConfigByElectionId(electionId);
+
+  if (existing) {
+    const { data, error } = await supabase
+      .from("interview_configs")
+      .update({
+        status: targetStatus,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", existing.id)
+      .select("id, election_id, status, mode")
+      .single();
+
+    if (error || !data || !data.election_id) {
+      throw new Error(
+        `インタビュー公開状態を更新できませんでした: ${error?.message ?? ""}`
+      );
+    }
+
+    return {
+      id: data.id,
+      election_id: data.election_id,
+      status: data.status,
+      mode: data.mode,
+    };
+  }
+
+  const { data: created, error: createError } = await supabase
+    .from("interview_configs")
+    .insert({
+      bill_id: null,
+      election_id: electionId,
+      name: `${electionTitle} 市民インタビュー`,
+      status: targetStatus,
+      mode: "bulk",
+      estimated_duration: 5,
+      themes: ["投票・参加の意識", "地域の課題・理想像", "候補者選びの視点"],
+      knowledge_source: DEFAULT_ELECTION_INTERVIEW_KNOWLEDGE,
+    })
+    .select("id, election_id, status, mode")
+    .single();
+
+  if (createError || !created || !created.election_id) {
+    throw new Error(
+      `インタビュー設定を作成できませんでした: ${createError?.message ?? ""}`
+    );
+  }
+
+  const { error: qError } = await supabase.from("interview_questions").insert(
+    DEFAULT_ELECTION_INTERVIEW_QUESTIONS.map((q) => ({
+      interview_config_id: created.id,
+      question_order: q.question_order,
+      question: q.question,
+      quick_replies: q.quick_replies,
+    }))
+  );
+
+  if (qError) {
+    throw new Error(`初期質問を作成できませんでした: ${qError.message}`);
+  }
+
+  return {
+    id: created.id,
+    election_id: created.election_id,
+    status: created.status,
+    mode: created.mode,
+  };
+}
+
+export async function findElectionReportsBySlug(slug: string): Promise<{
+  setting: AdminElectionSetting | null;
+  reports: AdminElectionReportItem[];
+}> {
+  const supabase = createAdminClient();
+  const { data: settingRow, error: settingError } = await supabase
+    .from("election_settings")
+    .select("*")
+    .eq("slug", slug)
+    .maybeSingle();
+
+  if (settingError) {
+    throw new Error(`選挙設定を取得できませんでした: ${settingError.message}`);
+  }
+  if (!settingRow) {
+    return { setting: null, reports: [] };
+  }
+
+  const setting = mapSettingRow(
+    settingRow as unknown as Record<string, unknown>
+  );
+  const config = await findElectionInterviewConfigByElectionId(setting.id);
+  if (!config) {
+    return { setting, reports: [] };
+  }
+
+  const { data: sessions, error: sessionsError } = await supabase
+    .from("interview_sessions")
+    .select(
+      "id, started_at, completed_at, nickname, interview_report(*), interview_messages(id, role, content, created_at)"
+    )
+    .eq("interview_config_id", config.id)
+    .order("started_at", { ascending: false });
+
+  if (sessionsError) {
+    throw new Error(
+      `インタビュー回答を取得できませんでした: ${sessionsError.message}`
+    );
+  }
+
+  const reports: AdminElectionReportItem[] = [];
+  for (const session of sessions ?? []) {
+    const rawReport = Array.isArray(session.interview_report)
+      ? session.interview_report[0]
+      : session.interview_report;
+    if (!rawReport) continue;
+
+    const rawMessages = Array.isArray(session.interview_messages)
+      ? session.interview_messages
+      : [];
+    const sortedMessages = [...rawMessages]
+      .sort(
+        (a, b) =>
+          Date.parse(String(a.created_at)) - Date.parse(String(b.created_at))
+      )
+      .map((m) => ({
+        id: String(m.id),
+        role: (m.role === "assistant" ? "assistant" : "user") as
+          | "assistant"
+          | "user",
+        content: String(m.content ?? ""),
+        createdAt: String(m.created_at ?? ""),
+      }));
+
+    reports.push({
+      reportId: String(rawReport.id),
+      sessionId: String(session.id),
+      startedAt: String(session.started_at),
+      completedAt: session.completed_at ?? null,
+      nickname: session.nickname ?? null,
+      summary: rawReport.summary ?? null,
+      stance: rawReport.stance ?? null,
+      role: rawReport.role ?? null,
+      roleTitle: rawReport.role_title ?? null,
+      municipalityConnection: rawReport.municipality_connection ?? null,
+      isPublicByUser: Boolean(rawReport.is_public_by_user),
+      isPublicByAdmin: Boolean(rawReport.is_public_by_admin),
+      featuredAt: rawReport.topic_voice_featured_at ?? null,
+      messages: sortedMessages,
+    });
+  }
+
+  return { setting, reports };
+}
+
+export async function updateElectionReportAdminVisibility(
+  reportId: string,
+  isPublicByAdmin: boolean
+): Promise<void> {
+  const supabase = createAdminClient();
+  const patch: Record<string, unknown> = {
+    is_public_by_admin: isPublicByAdmin,
+  };
+  if (!isPublicByAdmin) {
+    patch.topic_voice_featured_at = null;
+  }
+  const { error } = await supabase
+    .from("interview_report")
+    .update(patch)
+    .eq("id", reportId);
+
+  if (error) {
+    throw new Error(`管理者公開状態を更新できませんでした: ${error.message}`);
+  }
+}
+
+export async function updateElectionReportFeatured(
+  reportId: string,
+  featured: boolean
+): Promise<void> {
+  const supabase = createAdminClient();
+  const { data: row, error: fetchError } = await supabase
+    .from("interview_report")
+    .select("id, is_public_by_admin, is_public_by_user, summary")
+    .eq("id", reportId)
+    .single();
+
+  if (fetchError || !row) {
+    throw new Error("対象レポートが見つかりませんでした");
+  }
+
+  if (featured) {
+    if (!row.is_public_by_user) {
+      throw new Error(
+        "本人の公開同意がないため「みんなの生の声」に掲載できません"
+      );
+    }
+    if (!row.is_public_by_admin) {
+      throw new Error("先に「管理者公開を承認」してください");
+    }
+    if (!row.summary?.trim()) {
+      throw new Error("要約が空のため掲載できません");
+    }
+  }
+
+  const { error } = await supabase
+    .from("interview_report")
+    .update({
+      topic_voice_featured_at: featured ? new Date().toISOString() : null,
+    })
+    .eq("id", reportId);
+
+  if (error) {
+    throw new Error(`生の声の掲載状態を更新できませんでした: ${error.message}`);
   }
 }

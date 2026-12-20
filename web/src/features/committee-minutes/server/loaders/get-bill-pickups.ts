@@ -49,7 +49,9 @@ export async function getBillPickups() {
     supabase.from("interview_configs").select("bill_id").eq("status", "public"),
   ]);
   const billsWithInterview = new Set(
-    (interviewConfigsResult.data ?? []).map((config) => config.bill_id)
+    (interviewConfigsResult.data ?? [])
+      .map((config) => config.bill_id)
+      .filter((id): id is string => typeof id === "string")
   );
   const tagLabelsByBillId = new Map<string, string[]>();
   for (const [billId, tags] of tagsByBillId) {

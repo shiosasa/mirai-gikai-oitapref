@@ -12,9 +12,13 @@ import {
   findReportWithSessionById,
 } from "../repositories/interview-report-repository";
 
+import type { InterviewReportElectionInfo } from "./get-interview-report-by-id";
+
 export type ReportWithMessages = {
   report: InterviewReport & {
-    bill_id: string;
+    bill_id: string | null;
+    election_id: string | null;
+    election: InterviewReportElectionInfo | null;
     session_started_at: string;
     session_completed_at: string | null;
   };
@@ -26,7 +30,7 @@ export type ReportWithMessages = {
     bill_content: {
       title: string;
     } | null;
-  };
+  } | null;
 };
 
 /**
@@ -51,7 +55,14 @@ export async function getReportWithMessages(
     user_id: string;
     started_at: string;
     completed_at: string | null;
-    interview_configs: { bill_id: string } | null;
+    interview_configs: {
+      bill_id: string | null;
+      election_id: string | null;
+      election_settings:
+        | InterviewReportElectionInfo
+        | InterviewReportElectionInfo[]
+        | null;
+    } | null;
   } | null;
 
   if (!session || !session.interview_configs) {
@@ -77,12 +88,25 @@ export async function getReportWithMessages(
     return null;
   }
 
-  // Fetch bill info
-  let bill: Awaited<ReturnType<typeof findBillWithContentById>>;
-  try {
-    bill = await findBillWithContentById(session.interview_configs.bill_id);
-  } catch (error) {
-    console.error("Failed to fetch bill:", error);
+  const billId = session.interview_configs.bill_id;
+  const electionId = session.interview_configs.election_id;
+  const electionRaw = session.interview_configs.election_settings;
+  const election = Array.isArray(electionRaw)
+    ? (electionRaw[0] ?? null)
+    : (electionRaw ?? null);
+
+  // Fetch bill info if billId exists
+  let bill: Awaited<ReturnType<typeof findBillWithContentById>> | null = null;
+  if (billId) {
+    try {
+      bill = await findBillWithContentById(billId);
+    } catch (error) {
+      console.error("Failed to fetch bill:", error);
+      return null;
+    }
+  }
+
+  if (!bill && !election) {
     return null;
   }
 
@@ -91,20 +115,24 @@ export async function getReportWithMessages(
   return {
     report: {
       ...reportData,
-      bill_id: session.interview_configs.bill_id,
+      bill_id: billId,
+      election_id: electionId,
+      election,
       session_started_at: session.started_at,
       session_completed_at: session.completed_at,
     },
     messages: messages || [],
-    bill: {
-      id: bill.id,
-      name: bill.name,
-      thumbnail_url: bill.thumbnail_url,
-      bill_content: bill.bill_contents
-        ? Array.isArray(bill.bill_contents)
-          ? bill.bill_contents[0]
-          : bill.bill_contents
-        : null,
-    },
+    bill: bill
+      ? {
+          id: bill.id,
+          name: bill.name,
+          thumbnail_url: bill.thumbnail_url,
+          bill_content: bill.bill_contents
+            ? Array.isArray(bill.bill_contents)
+              ? bill.bill_contents[0]
+              : bill.bill_contents
+            : null,
+        }
+      : null,
   };
 }
