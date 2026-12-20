@@ -4,6 +4,8 @@ import {
 } from "@mirai-gikai/shared/elections/election-constants";
 import {
   formatDateWithWeekdayJa,
+  formatVoteCountJa,
+  getElectionResultBadgeLabel,
   getPressSourceDisplayLabel,
   resolveEffectiveIssueFields,
 } from "@mirai-gikai/shared/elections/election-utils";
@@ -23,6 +25,7 @@ import type {
   ElectionCandidate,
   ElectionSetting,
 } from "../../shared/types/election";
+import { getElectionResultBadgeClass } from "../../shared/utils/election-result-badge";
 import { ElectionSocialIcon } from "./election-social-icon";
 
 type Props = {
@@ -103,6 +106,25 @@ export function ElectionCandidateDetailView({ setting, candidate }: Props) {
             <p className="text-sm text-mirai-text-secondary">
               推薦・支持：{candidate.party_support || "未発表"}
             </p>
+            {(getElectionResultBadgeLabel(candidate.election_result) ||
+              formatVoteCountJa(candidate.vote_count)) && (
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-1 sm:justify-start">
+                {getElectionResultBadgeLabel(candidate.election_result) && (
+                  <Badge
+                    className={getElectionResultBadgeClass(
+                      candidate.election_result
+                    )}
+                  >
+                    {getElectionResultBadgeLabel(candidate.election_result)}
+                  </Badge>
+                )}
+                {formatVoteCountJa(candidate.vote_count) && (
+                  <span className="text-sm font-semibold text-mirai-text">
+                    得票数：{formatVoteCountJa(candidate.vote_count)}
+                  </span>
+                )}
+              </div>
+            )}
           </div>
         </div>
 

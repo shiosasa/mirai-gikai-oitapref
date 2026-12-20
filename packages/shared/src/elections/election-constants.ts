@@ -11,6 +11,15 @@ export const ELECTION_CONTACT_STATUSES = [
 export type ElectionContactStatus =
   (typeof ELECTION_CONTACT_STATUSES)[number];
 
+export const ELECTION_RESULTS = [
+  { value: "none", label: "設定なし（開票前・結果非表示）", badgeLabel: null },
+  { value: "projected", label: "当確", badgeLabel: "当確" },
+  { value: "elected", label: "当選", badgeLabel: "当選" },
+  { value: "uncontested", label: "無投票当選", badgeLabel: "無投票当選" },
+] as const;
+export type ElectionResult = (typeof ELECTION_RESULTS)[number]["value"];
+export type ElectionCandidateTerm = "立候補予定者" | "立候補者";
+
 export const ELECTION_SOURCE_CATEGORIES = [
   {
     value: "press",

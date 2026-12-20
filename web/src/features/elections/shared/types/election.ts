@@ -2,6 +2,7 @@ import type {
   ElectionCandidateStatus,
   ElectionContactStatus,
   ElectionIssueField,
+  ElectionResult,
   ElectionSourceCategory,
 } from "@mirai-gikai/shared/elections/election-constants";
 import type {
@@ -53,6 +54,8 @@ export type ElectionCandidate = {
   official_url: string | null;
   sns_url: string | null;
   source_note: string | null;
+  election_result: ElectionResult;
+  vote_count: number | null;
   is_published: boolean;
   created_at: string;
   updated_at: string;

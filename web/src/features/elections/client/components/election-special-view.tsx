@@ -8,6 +8,9 @@ import {
   extractDistinctDistricts,
   filterCandidatesByDistrict,
   formatDateWithWeekdayJa,
+  formatVoteCountJa,
+  getCandidateTermByNoticeDate,
+  getElectionResultBadgeLabel,
   getPressSourceDisplayLabel,
   resolveEffectiveIssueFields,
   sortCandidatesByKana,
@@ -34,6 +37,7 @@ import type {
   ElectionCandidate,
   ElectionSetting,
 } from "../../shared/types/election";
+import { getElectionResultBadgeClass } from "../../shared/utils/election-result-badge";
 import { ElectionSocialIcon } from "./election-social-icon";
 
 type Props = {
@@ -47,6 +51,10 @@ const SOCIAL_LABEL_MAP = new Map<string, string>(
 
 export function ElectionSpecialView({ setting, candidates }: Props) {
   const sortedCandidates = sortCandidatesByKana(candidates);
+  const candidateTerm = getCandidateTermByNoticeDate(setting.notice_date);
+  const hasAnyResult = sortedCandidates.some(
+    (c) => c.election_result !== "none"
+  );
   const districts = extractDistinctDistricts(
     sortedCandidates,
     OITA_PREF_DISTRICTS
@@ -70,6 +78,11 @@ export function ElectionSpecialView({ setting, candidates }: Props) {
             <Vote aria-hidden="true" className="size-3.5" />
             選挙特設ページ
           </span>
+          {hasAnyResult && (
+            <span className="inline-flex items-center rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground">
+              開票結果・当選情報掲載中
+            </span>
+          )}
           {setting.updated_at && (
             <span className="text-xs text-mirai-text-muted">
               最終更新：
@@ -184,7 +197,7 @@ export function ElectionSpecialView({ setting, candidates }: Props) {
             id="candidates-heading"
             className="text-xl font-bold text-mirai-text"
           >
-            立候補予定者一覧
+            {candidateTerm}一覧
           </h2>
           <p className="text-xs text-mirai-text-muted">
             ふりがな五十音順・同一項目で掲載（{visibleCandidates.length}名）
@@ -193,7 +206,7 @@ export function ElectionSpecialView({ setting, candidates }: Props) {
 
         {visibleCandidates.length === 0 ? (
           <p className="rounded-xl border border-mirai-border bg-card p-6 text-center text-sm text-mirai-text-secondary">
-            現在掲載できる立候補予定者情報は準備中です。
+            現在掲載できる{candidateTerm}情報は準備中です。
           </p>
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -243,6 +256,31 @@ export function ElectionSpecialView({ setting, candidates }: Props) {
                       <p className="text-xs text-mirai-text-secondary">
                         推薦・支持：{candidate.party_support || "未発表"}
                       </p>
+                      {(getElectionResultBadgeLabel(
+                        candidate.election_result
+                      ) ||
+                        formatVoteCountJa(candidate.vote_count)) && (
+                        <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1">
+                          {getElectionResultBadgeLabel(
+                            candidate.election_result
+                          ) && (
+                            <Badge
+                              className={getElectionResultBadgeClass(
+                                candidate.election_result
+                              )}
+                            >
+                              {getElectionResultBadgeLabel(
+                                candidate.election_result
+                              )}
+                            </Badge>
+                          )}
+                          {formatVoteCountJa(candidate.vote_count) && (
+                            <span className="text-xs font-semibold text-mirai-text">
+                              得票数：{formatVoteCountJa(candidate.vote_count)}
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
 

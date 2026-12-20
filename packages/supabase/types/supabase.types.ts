@@ -2181,6 +2181,7 @@ export type Database = {
           direct_headline: string
           district: string | null
           election_id: string
+          election_result: string
           election_slug: string
           gazette_published_at: string | null
           gazette_url: string | null
@@ -2202,6 +2203,7 @@ export type Database = {
           source_note: string | null
           status: string
           updated_at: string
+          vote_count: number | null
         }
         Insert: {
           age?: number | null
@@ -2213,6 +2215,7 @@ export type Database = {
           direct_headline?: string
           district?: string | null
           election_id: string
+          election_result?: string
           election_slug: string
           gazette_published_at?: string | null
           gazette_url?: string | null
@@ -2234,6 +2237,7 @@ export type Database = {
           source_note?: string | null
           status?: string
           updated_at?: string
+          vote_count?: number | null
         }
         Update: {
           age?: number | null
@@ -2245,6 +2249,7 @@ export type Database = {
           direct_headline?: string
           district?: string | null
           election_id?: string
+          election_result?: string
           election_slug?: string
           gazette_published_at?: string | null
           gazette_url?: string | null
@@ -2266,6 +2271,7 @@ export type Database = {
           source_note?: string | null
           status?: string
           updated_at?: string
+          vote_count?: number | null
         }
         Relationships: [
           {
