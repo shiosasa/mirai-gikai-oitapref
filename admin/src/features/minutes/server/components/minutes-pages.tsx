@@ -139,6 +139,8 @@ export async function MinutesDetail({ id }: { id: string }) {
               <p className="text-sm text-muted-foreground">
                 {session.date ?? "日付未登録"} /{" "}
                 {session.summary?.trim() ? "要約あり" : "要約未登録"}
+                {session.minutes_display_mode === "pdf" && " / 公式PDFリンク"}
+                {session.minutes_display_mode === "both" && " / 原文＋公式PDF"}
               </p>
               <h3 className="font-semibold">
                 {session.session_title ?? "見出し未登録"}

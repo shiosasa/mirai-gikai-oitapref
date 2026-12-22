@@ -2,9 +2,12 @@
 
 import type { Database } from "@mirai-gikai/supabase";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Label } from "@/components/ui/label";
 import { EditField } from "@/features/content-management/client/components/edit-field";
 import { SaveForm } from "@/features/content-management/client/components/save-form";
 import {
+  minutesDisplayMode,
   sessionInput,
   sessionMetadataInput,
 } from "@/features/content-management/shared/utils/content-input";
@@ -12,6 +15,34 @@ import { saveSession } from "../../server/actions/save-minutes";
 import { SessionMetadata } from "./session-metadata";
 
 type Session = Database["public"]["Tables"]["meeting_sessions"]["Row"];
+type DisplayMode = "text" | "pdf" | "both";
+
+const DISPLAY_MODE_OPTIONS: readonly {
+  value: DisplayMode;
+  label: string;
+  description: string;
+}[] = [
+  {
+    value: "text",
+    label: "本文を掲載する",
+    description: "詳細議事録の原文テキストを画面上に掲載します。",
+  },
+  {
+    value: "pdf",
+    label: "公式PDFにリンクを貼る",
+    description: "本文は載せず、公式議事録PDFへの外部リンクを掲載します。",
+  },
+  {
+    value: "both",
+    label: "本文と公式PDFリンクの両方を掲載する",
+    description: "公式議事録PDFへのリンクと本文の両方を掲載します。",
+  },
+];
+
+function resolveInitialMode(value: string | undefined): DisplayMode {
+  const parsed = minutesDisplayMode.safeParse(value);
+  return parsed.success ? parsed.data : "text";
+}
 
 export function SessionForm({
   meetingId,
@@ -21,6 +52,9 @@ export function SessionForm({
   session?: Session;
 }) {
   const router = useRouter();
+  const [displayMode, setDisplayMode] = useState<DisplayMode>(() =>
+    resolveInitialMode(session?.minutes_display_mode)
+  );
   const metadata = sessionMetadataInput.safeParse({
     attendees: session?.attendees ?? null,
     bills: session?.bills ?? null,
@@ -32,6 +66,9 @@ export function SessionForm({
       </p>
     );
   }
+  const showPdfUrl = displayMode === "pdf" || displayMode === "both";
+  const showContent = displayMode === "text" || displayMode === "both";
+
   return (
     <SaveForm
       label={session ? "議事録を保存" : "開催日と議事録を追加"}
@@ -40,8 +77,18 @@ export function SessionForm({
         const rawMetadata = data.get("metadata");
         if (typeof rawMetadata !== "string")
           throw new Error("出席者・議案を読み取れませんでした");
+        const entries = Object.fromEntries(data);
         const input = sessionInput.parse({
-          ...Object.fromEntries(data),
+          ...entries,
+          minutes_display_mode: displayMode,
+          minutes_pdf_url:
+            typeof entries.minutes_pdf_url === "string"
+              ? entries.minutes_pdf_url
+              : (session?.minutes_pdf_url ?? ""),
+          content:
+            typeof entries.content === "string"
+              ? entries.content
+              : (session?.content ?? ""),
           ...sessionMetadataInput.parse(JSON.parse(rawMetadata)),
         });
         const id = await saveSession(meetingId, session?.id ?? null, input);
@@ -81,13 +128,55 @@ export function SessionForm({
         multiline
       />
       <SessionMetadata initial={metadata.data} />
-      <EditField
-        name="content"
-        label="詳細議事録（原文）"
-        value={session?.content}
-        multiline
-        hint="原文の意味は変えず、段落などの整形に留めてください。空なら公開画面では更新中と表示されます。"
-      />
+      <fieldset className="space-y-3 rounded-lg border p-4">
+        <legend className="px-1 text-sm font-medium">
+          詳細議事録の掲載方法
+        </legend>
+        <div className="space-y-2">
+          {DISPLAY_MODE_OPTIONS.map((option) => (
+            <Label
+              key={option.value}
+              className="flex cursor-pointer items-start gap-3 rounded-md border p-3 font-normal hover:bg-muted/50"
+            >
+              <input
+                type="radio"
+                name="minutes_display_mode"
+                value={option.value}
+                checked={displayMode === option.value}
+                onChange={() => setDisplayMode(option.value)}
+                className="mt-1"
+              />
+              <span className="space-y-0.5">
+                <span className="block text-sm font-medium">
+                  {option.label}
+                </span>
+                <span className="block text-xs text-muted-foreground">
+                  {option.description}
+                </span>
+              </span>
+            </Label>
+          ))}
+        </div>
+        {showPdfUrl && (
+          <EditField
+            name="minutes_pdf_url"
+            label="公式議事録PDFのURL"
+            type="url"
+            value={session?.minutes_pdf_url}
+            required
+            hint="自治体公式サイトの議事録PDF URL（https://...）を入力してください。"
+          />
+        )}
+        {showContent && (
+          <EditField
+            name="content"
+            label="詳細議事録（原文）"
+            value={session?.content}
+            multiline
+            hint="原文の意味は変えず、段落などの整形に留めてください。空なら公開画面では更新中と表示されます。"
+          />
+        )}
+      </fieldset>
     </SaveForm>
   );
 }

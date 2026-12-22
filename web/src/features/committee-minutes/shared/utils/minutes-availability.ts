@@ -1,5 +1,7 @@
 export type SessionDisplayContent = {
   content?: string | null;
+  minutes_display_mode?: string | null;
+  minutes_pdf_url?: string | null;
   summary?: string | null;
   detailed_summary?: string | null;
   decisions?: string | null;
@@ -11,20 +13,39 @@ export function hasMinutesContent(content: string | null | undefined): boolean {
   return Boolean(content?.trim());
 }
 
-export function isMeetingUpdating(
-  sessions: readonly Pick<SessionDisplayContent, "content">[]
+export function hasSessionMinutes(
+  session: Pick<
+    SessionDisplayContent,
+    "content" | "minutes_display_mode" | "minutes_pdf_url"
+  >
 ): boolean {
-  return sessions.every((session) => !hasMinutesContent(session.content));
+  if (session.minutes_display_mode === "pdf") {
+    return hasMinutesContent(session.minutes_pdf_url);
+  }
+  if (session.minutes_display_mode === "both") {
+    return (
+      hasMinutesContent(session.content) ||
+      hasMinutesContent(session.minutes_pdf_url)
+    );
+  }
+  return hasMinutesContent(session.content);
+}
+
+export function isMeetingUpdating(
+  sessions: readonly Pick<
+    SessionDisplayContent,
+    "content" | "minutes_display_mode" | "minutes_pdf_url"
+  >[]
+): boolean {
+  return sessions.every((session) => !hasSessionMinutes(session));
 }
 
 export function hasSessionDetails(session: SessionDisplayContent): boolean {
   return (
-    [
-      session.content,
-      session.summary,
-      session.detailed_summary,
-      session.decisions,
-    ].some(hasMinutesContent) ||
+    hasSessionMinutes(session) ||
+    [session.summary, session.detailed_summary, session.decisions].some(
+      hasMinutesContent
+    ) ||
     Boolean(session.attendees) ||
     (session.bills?.length ?? 0) > 0
   );

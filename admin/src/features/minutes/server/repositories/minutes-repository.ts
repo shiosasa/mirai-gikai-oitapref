@@ -38,7 +38,9 @@ export async function getMeeting(id: number) {
 export async function listSessions(meetingId: number) {
   const { data, error } = await createAdminClient()
     .from("meeting_sessions")
-    .select("id, date, session_title, summary")
+    .select(
+      "id, date, session_title, summary, minutes_display_mode, minutes_pdf_url"
+    )
     .eq("meeting_id", meetingId)
     .order("date")
     .order("id");
@@ -79,6 +81,7 @@ export async function saveSessionRecord(
   const db = createAdminClient();
   const values = {
     ...input,
+    minutes_pdf_url: input.minutes_pdf_url.trim() || null,
     attendees: z.json().parse(input.attendees),
     bills: z.json().parse(input.bills),
   };
