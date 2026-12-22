@@ -30,7 +30,8 @@ const DISPLAY_MODE_OPTIONS: readonly {
   {
     value: "pdf",
     label: "公式PDFにリンクを貼る",
-    description: "本文は載せず、公式議事録PDFへの外部リンクを掲載します。",
+    description:
+      "公開画面では本文を表示せず、公式議事録PDFへの外部リンクを掲載します（原文は内部・AI要約用に保存できます）。",
   },
   {
     value: "both",
@@ -67,7 +68,6 @@ export function SessionForm({
     );
   }
   const showPdfUrl = displayMode === "pdf" || displayMode === "both";
-  const showContent = displayMode === "text" || displayMode === "both";
 
   return (
     <SaveForm
@@ -167,15 +167,17 @@ export function SessionForm({
             hint="自治体公式サイトの議事録PDF URL（https://...）を入力してください。"
           />
         )}
-        {showContent && (
-          <EditField
-            name="content"
-            label="詳細議事録（原文）"
-            value={session?.content}
-            multiline
-            hint="原文の意味は変えず、段落などの整形に留めてください。空なら公開画面では更新中と表示されます。"
-          />
-        )}
+        <EditField
+          name="content"
+          label="詳細議事録（原文）"
+          value={session?.content}
+          multiline
+          hint={
+            displayMode === "pdf"
+              ? "公開画面では公式PDFリンクのみを表示し、この本文は表示しません（AI要約や検索・内部管理用に保存できます）。"
+              : "原文の意味は変えず、段落などの整形に留めてください。空なら公開画面では更新中と表示されます。"
+          }
+        />
       </fieldset>
     </SaveForm>
   );
