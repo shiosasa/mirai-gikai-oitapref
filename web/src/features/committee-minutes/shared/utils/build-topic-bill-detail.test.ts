@@ -79,6 +79,27 @@ describe("buildTopicBillDetail", () => {
     ).toThrow("対応");
   });
 
+  it("preserves committee reference descriptions when matching session exists", () => {
+    const itemWithCommittee: typeof item = {
+      ...item,
+      references: [
+        ...item.references,
+        {
+          meetingId: 5,
+          meetingTitle: "文教常任委員会",
+          meetingType: "委員会",
+          sessionId: 30,
+          date: "2026-03-23",
+          billNumber: "議第1号",
+          billName: "令和8年度○○市一般会計予算",
+          description: "学校給食費無償化事業",
+        },
+      ],
+    };
+    const detail = buildTopicBillDetail(itemWithCommittee, article);
+    expect(detail.item.references[0]?.description).toBe("学校給食費無償化事業");
+  });
+
   it("does not substitute another theme when detailed text is missing", () => {
     const detail = buildTopicBillDetail(item, { ...article, details: "" });
     expect(detail.hard).toBe("");

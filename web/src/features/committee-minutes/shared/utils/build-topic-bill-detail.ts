@@ -86,16 +86,23 @@ export function buildTopicBillDetail(
       updatedAt: article.updated_at,
       categories,
       relatedTopicTitles: [article.title],
-      references: sources.map((source) => ({
-        meetingId: source.meeting_id,
-        meetingTitle: source.meeting_title,
-        meetingType: source.meeting_type,
-        sessionId: source.session_id,
-        date: source.date,
-        billNumber: source.bill_number,
-        billName: name,
-        description: null,
-      })),
+      references: sources.map((source) => {
+        const matchingRef = item.references.find(
+          (reference) =>
+            reference.meetingId === source.meeting_id &&
+            reference.sessionId === source.session_id
+        );
+        return {
+          meetingId: source.meeting_id,
+          meetingTitle: source.meeting_title,
+          meetingType: source.meeting_type,
+          sessionId: source.session_id,
+          date: source.date,
+          billNumber: source.bill_number,
+          billName: name,
+          description: matchingRef?.description ?? null,
+        };
+      }),
     },
   };
 }
