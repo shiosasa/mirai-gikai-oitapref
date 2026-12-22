@@ -23,6 +23,7 @@
 - `bill_articles.source_refs` は会議ID・開催日ID・会議種別・会議名・日付・議案番号／名称・確認済み発言抜粋の配列。会議へのリンクはIDから組み立てられ、議案詳細へのリンクは公開済み議案と照合できた場合に表示される。IDや一致を推測せず、リンク先を確認する。
 - 会議リンクの表示は **「厚生常任委員会・2026/3/24」などの会議名＋年月日** とする。日付だけでは何の会議か分からないため、`session_label` だけを表示しない。
 - **外部の関連リンクと議事録リンクは別:** `link_url` / `link_label` にはテーマに合う自治体等の公式案内・資料を設定し、議事録は `source_refs` に残す。外部リンクは到達可否だけでなく、ページの内容・対象・時点も確認する。一般的な制度案内を特定の中止・決定の告知と誤認させず、PDFはリンク名に「PDF」と明記する。適切な公式ページを確認できなければ推測URLを作らず、その旨を伝える。
+- **委員会の議事録追加時の見直し:** 本会議に加えて委員会の議事録（`meeting_sessions`）が追加された際は、既存のトピックス記事（`proposals` / `bill_articles`）や出典（`source_refs`）に訂正・補完すべき点がないか確認する。
 
 実装の確認先: [トピックスの取得処理](../web/src/features/bills/server/loaders/get-articles.ts)、[記事カードの表示](../web/src/features/bills/client/components/articles/article-accordion-card.tsx)。
 
