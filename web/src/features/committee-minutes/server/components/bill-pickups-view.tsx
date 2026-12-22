@@ -345,6 +345,12 @@ export function BillPickupsView({
                                 <span>{reference.billNumber}</span>
                               )}
                             </Link>
+                            {reference.meetingType === "委員会" &&
+                              reference.description && (
+                                <p className="mt-0.5 pl-5 text-xs leading-relaxed text-mirai-text-muted">
+                                  {reference.description}
+                                </p>
+                              )}
                           </li>
                         ))}
                       </ul>
