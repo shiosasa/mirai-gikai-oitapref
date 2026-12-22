@@ -3,8 +3,8 @@ import Link from "next/link";
 import { NewPostBadge } from "@/features/new-posts/client/components/new-post-provider";
 import { formatJapaneseDate } from "../utils/format-japanese-date";
 import {
-  hasMinutesContent,
   hasSessionDetails,
+  hasSessionMinutes,
   isMeetingUpdating,
   type SessionDisplayContent,
 } from "../utils/minutes-availability";
@@ -49,7 +49,7 @@ export function PlenaryMeetingSection({
       ) : (
         <div className="space-y-3">
           {meeting.sessions.map((session) => {
-            const isUpdating = !hasMinutesContent(session.content);
+            const isUpdating = !hasSessionMinutes(session);
 
             return (
               <details

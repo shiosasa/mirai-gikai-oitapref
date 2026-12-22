@@ -10,6 +10,7 @@ import {
   nonEmptyLines,
   pageHref,
   proposalInput,
+  sessionInput,
   sessionMetadataInput,
   youtubeUrl,
 } from "./content-input";
@@ -157,6 +158,54 @@ describe("管理画面の入力検証", () => {
         bills: [{ title: "議案" }],
       }).success
     ).toBe(false);
+  });
+  it("詳細議事録の表示形式に応じた必須項目を検証する", () => {
+    const base = {
+      session_title: "第1日",
+      date: "2026-12-01",
+      summary: "",
+      detailed_summary: "",
+      decisions: "",
+      content: "",
+      attendees: null,
+      bills: null,
+    };
+    expect(
+      sessionInput.safeParse({
+        ...base,
+        minutes_display_mode: "text",
+        minutes_pdf_url: "",
+      }).success
+    ).toBe(true);
+    expect(
+      sessionInput.safeParse({
+        ...base,
+        minutes_display_mode: "pdf",
+        minutes_pdf_url: "",
+      }).success
+    ).toBe(false);
+    expect(
+      sessionInput.safeParse({
+        ...base,
+        minutes_display_mode: "pdf",
+        minutes_pdf_url: "https://www.pref.oita.jp/minutes.pdf",
+      }).success
+    ).toBe(true);
+    expect(
+      sessionInput.safeParse({
+        ...base,
+        minutes_display_mode: "both",
+        minutes_pdf_url: "",
+      }).success
+    ).toBe(false);
+    expect(
+      sessionInput.safeParse({
+        ...base,
+        minutes_display_mode: "both",
+        minutes_pdf_url: "https://www.pref.oita.jp/minutes.pdf",
+        content: "議事録本文",
+      }).success
+    ).toBe(true);
   });
   it("委員会アーカイブの公開には要約が必要", () => {
     expect(

@@ -28,6 +28,8 @@ type SessionRow = {
   session_title?: string;
   date?: string;
   content?: string | null;
+  minutes_display_mode?: string | null;
+  minutes_pdf_url?: string | null;
   summary?: string | null;
   detailed_summary?: string | null;
   decisions?: string | null;

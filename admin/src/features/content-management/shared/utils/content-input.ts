@@ -74,15 +74,33 @@ export const sessionMetadataInput = z.object({
   bills: z.array(billInput).nullable(),
 });
 
-export const sessionInput = z.object({
-  session_title: titleInput,
-  date: dateInput,
-  summary: optionalText,
-  detailed_summary: optionalText,
-  decisions: optionalText,
-  content: optionalText,
-  ...sessionMetadataInput.shape,
-});
+export const minutesDisplayMode = z.enum(["text", "pdf", "both"]);
+
+export const sessionInput = z
+  .object({
+    session_title: titleInput,
+    date: dateInput,
+    summary: optionalText,
+    detailed_summary: optionalText,
+    decisions: optionalText,
+    minutes_display_mode: minutesDisplayMode.default("text"),
+    minutes_pdf_url: httpUrl.default(""),
+    content: optionalText,
+    ...sessionMetadataInput.shape,
+  })
+  .superRefine((value, ctx) => {
+    if (
+      (value.minutes_display_mode === "pdf" ||
+        value.minutes_display_mode === "both") &&
+      !value.minutes_pdf_url.trim()
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["minutes_pdf_url"],
+        message: "公式PDFリンクを掲載する場合はPDFのURLを入力してください",
+      });
+    }
+  });
 
 export const proposalInput = z
   .object({

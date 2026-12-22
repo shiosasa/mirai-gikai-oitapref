@@ -192,6 +192,8 @@ export type Database = {
           detailed_summary: string | null
           id: number
           meeting_id: number | null
+          minutes_display_mode: string
+          minutes_pdf_url: string | null
           session_title: string | null
           summary: string | null
         }
@@ -205,6 +207,8 @@ export type Database = {
           detailed_summary?: string | null
           id?: number
           meeting_id?: number | null
+          minutes_display_mode?: string
+          minutes_pdf_url?: string | null
           session_title?: string | null
           summary?: string | null
         }
@@ -218,6 +222,8 @@ export type Database = {
           detailed_summary?: string | null
           id?: number
           meeting_id?: number | null
+          minutes_display_mode?: string
+          minutes_pdf_url?: string | null
           session_title?: string | null
           summary?: string | null
         }
