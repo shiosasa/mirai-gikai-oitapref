@@ -197,6 +197,20 @@ describe("homepage content", () => {
     expect(guide.title).toBe("定例会・臨時会");
     expect(guide.description).toContain("定例会・臨時会");
 
+    // 本会議・委員会モード（false）に戻したとき、DBに「定例会・臨時会」が残っていても「本会議・委員会」に戻る
+    const disabledWithOldTitle = parseHomepageContent({
+      ...homepageDefaults,
+      plenaryOnlyMinutes: "false",
+      committeesTitle: "定例会・臨時会",
+      committeesDescription:
+        "定例会・臨時会でどんな議論があったかを分かりやすくまとめています",
+    });
+    const standardGuide = homepageGuide(disabledWithOldTitle, "committees");
+    expect(standardGuide.title).toBe("本会議・委員会");
+    expect(standardGuide.description).toBe(
+      homepageDefaults.committeesDescription
+    );
+
     // 管理画面で独自文言に変えている場合はそのまま使う
     const customized = parseHomepageContent({
       ...enabled,
