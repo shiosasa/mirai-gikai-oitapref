@@ -71,7 +71,35 @@ export function HomepageForm({
   }
 
   function change(key: HomepageField, value: string) {
-    setForm((current) => ({ ...current, [key]: value }));
+    setForm((current) => {
+      const next = { ...current, [key]: value };
+      if (key === "plenaryOnlyMinutes") {
+        if (value === "true") {
+          if (current.committeesTitle === "本会議・委員会") {
+            next.committeesTitle = "定例会・臨時会";
+          }
+          if (
+            current.committeesDescription ===
+            "議会でどんな議論があったかを分かりやすくまとめています"
+          ) {
+            next.committeesDescription =
+              "定例会・臨時会でどんな議論があったかを分かりやすくまとめています";
+          }
+        } else {
+          if (current.committeesTitle === "定例会・臨時会") {
+            next.committeesTitle = "本会議・委員会";
+          }
+          if (
+            current.committeesDescription ===
+            "定例会・臨時会でどんな議論があったかを分かりやすくまとめています"
+          ) {
+            next.committeesDescription =
+              "議会でどんな議論があったかを分かりやすくまとめています";
+          }
+        }
+      }
+      return next;
+    });
     invalidatePreview();
   }
 

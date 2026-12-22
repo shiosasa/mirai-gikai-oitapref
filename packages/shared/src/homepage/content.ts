@@ -703,20 +703,37 @@ export function isPoliticiansVisible(
   return content.politiciansVisible !== "false";
 }
 
+const PLENARY_ONLY_COMMITTEES_TITLE = "定例会・臨時会";
+const PLENARY_ONLY_COMMITTEES_DESCRIPTION =
+  "定例会・臨時会でどんな議論があったかを分かりやすくまとめています";
+
 export function homepageGuide(
   content: HomepageContent,
   kind: "bills" | "questions" | "topics" | "committees" | "politicians" | "budget",
   sessionSlug?: string
 ) {
-  if (kind === "committees" && isPlenaryOnlyMinutes(content)) {
+  if (kind === "committees") {
+    if (isPlenaryOnlyMinutes(content)) {
+      return {
+        title:
+          content.committeesTitle === homepageDefaults.committeesTitle
+            ? PLENARY_ONLY_COMMITTEES_TITLE
+            : content.committeesTitle,
+        description:
+          content.committeesDescription === homepageDefaults.committeesDescription
+            ? PLENARY_ONLY_COMMITTEES_DESCRIPTION
+            : content.committeesDescription,
+        url: content.committeesUrl,
+      };
+    }
     return {
       title:
-        content.committeesTitle === homepageDefaults.committeesTitle
-          ? "定例会・臨時会"
+        content.committeesTitle === PLENARY_ONLY_COMMITTEES_TITLE
+          ? homepageDefaults.committeesTitle
           : content.committeesTitle,
       description:
-        content.committeesDescription === homepageDefaults.committeesDescription
-          ? "定例会・臨時会でどんな議論があったかを分かりやすくまとめています"
+        content.committeesDescription === PLENARY_ONLY_COMMITTEES_DESCRIPTION
+          ? homepageDefaults.committeesDescription
           : content.committeesDescription,
       url: content.committeesUrl,
     };
