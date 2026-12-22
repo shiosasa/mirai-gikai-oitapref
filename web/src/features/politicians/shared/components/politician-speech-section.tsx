@@ -13,6 +13,7 @@ import type {
   PoliticianDiscussion,
   SpeechHighlight,
 } from "../types/speech-highlight";
+import { formatSpeechQuoteForDisplay } from "../utils/speech-highlights";
 
 type PoliticianSpeechSectionProps = {
   highlights: SpeechHighlight[];
@@ -93,7 +94,7 @@ export function PoliticianSpeechSection({
                         {highlight.title}
                       </h3>
                       <blockquote className="mt-3 whitespace-pre-line border-l-2 border-brand-accent pl-3 text-sm leading-7 text-mirai-text">
-                        「{highlight.quote}」
+                        「{formatSpeechQuoteForDisplay(highlight.quote)}」
                       </blockquote>
                       {highlight.context && (
                         <p className="mt-3 whitespace-pre-line text-sm leading-6 text-mirai-text-secondary">

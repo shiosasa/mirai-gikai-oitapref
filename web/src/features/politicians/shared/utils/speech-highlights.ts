@@ -51,6 +51,12 @@ export function parseSpeechPreviewSamples(
   return samples;
 }
 
+export function formatSpeechQuoteForDisplay(quote: string): string {
+  return quote
+    .replace(/\r\n?/g, "\n")
+    .replace(/([^\n。！？）」])\n([^\n])/g, "$1$2");
+}
+
 export function sortSpeechHighlights(
   highlights: SpeechHighlight[]
 ): SpeechHighlight[] {
