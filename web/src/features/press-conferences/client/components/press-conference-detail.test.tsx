@@ -2,6 +2,7 @@
 
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { siteConfig } from "@/config/site.config";
 import type { PressConference } from "../../shared/types";
 import { PressConferenceDetail } from "./press-conference-detail";
 
@@ -48,5 +49,29 @@ describe("PressConferenceDetail", () => {
 
     expect(html).toContain("質疑の内容は準備中です。");
     expect(html).not.toContain("タップすると要約");
+  });
+
+  it("uses siteConfig.municipalityKind in the announcements heading", () => {
+    const html = renderToStaticMarkup(
+      <PressConferenceDetail
+        pressConference={{
+          ...pressConference,
+          items: [
+            {
+              id: "ann-1",
+              itemType: "announcement",
+              orderIndex: 0,
+              title: "お知らせ",
+              summary: "発表内容",
+              materialUrl: null,
+              detail: null,
+              turns: [],
+            },
+          ],
+        }}
+      />
+    );
+
+    expect(html).toContain(`${siteConfig.municipalityKind}からの発表`);
   });
 });
