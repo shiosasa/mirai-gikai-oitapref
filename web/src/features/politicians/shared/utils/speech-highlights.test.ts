@@ -1,10 +1,23 @@
 import { describe, expect, it } from "vitest";
 import {
   buildPublishedSpeechHighlights,
+  formatSpeechQuoteForDisplay,
   getSampleSpeechHighlights,
   parseSpeechPreviewSamples,
   sortSpeechHighlights,
 } from "./speech-highlights";
+
+describe("formatSpeechQuoteForDisplay", () => {
+  it("collapses mid-sentence PDF line breaks while keeping paragraph and sentence breaks", () => {
+    expect(
+      formatSpeechQuoteForDisplay(
+        "水産あたりは鶴\n見にある研究センターとか、\nうみたまごです。\n次の段落です。\n\n別段落です。"
+      )
+    ).toBe(
+      "水産あたりは鶴見にある研究センターとか、うみたまごです。\n次の段落です。\n\n別段落です。"
+    );
+  });
+});
 
 describe("speech highlight samples", () => {
   const sample = {
