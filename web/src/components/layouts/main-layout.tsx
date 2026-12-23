@@ -3,7 +3,11 @@
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { siteConfig } from "@/config/site.config";
-import { isInterviewSection, isMainPage } from "@/lib/page-layout-utils";
+import {
+  isInterviewSection,
+  isMainPage,
+  isWidePage,
+} from "@/lib/page-layout-utils";
 import { cn } from "@/lib/utils";
 
 interface MainLayoutProps {
@@ -15,11 +19,13 @@ export function MainLayout({ children }: MainLayoutProps) {
   const useSidebarLayout =
     pathname !== "/" && isMainPage(pathname) && siteConfig.features.aiChat;
   const isInterview = isInterviewSection(pathname);
+  const isWide = isWidePage(pathname);
 
   return (
     <div
       className={cn(
-        "relative max-w-[700px] mx-auto mt-24",
+        "relative mx-auto mt-24",
+        isWide ? "max-w-[1440px]" : "max-w-[700px]",
         // インタビューページ以外ではshadowを表示
         !isInterview && "sm:shadow-lg",
         // TOPページと法案詳細ページのみ、チャットサイドバー用のオフセット

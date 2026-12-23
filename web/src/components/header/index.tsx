@@ -28,6 +28,7 @@ export async function Header() {
     showCommittees:
       hasMeetings || content.committeesUrl !== homepageDefaults.committeesUrl,
     showPoliticians: isPoliticiansVisible(content),
+    showBudgetNavi: Boolean(siteConfig.externalLinks.budgetNavi),
     committeesLabel: isPlenaryOnlyMinutes(content)
       ? "定例会・臨時会"
       : "本会議・委員会",

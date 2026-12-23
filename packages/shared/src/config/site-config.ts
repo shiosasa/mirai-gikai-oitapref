@@ -139,6 +139,8 @@ export function createSiteConfig(env: SiteConfigEnv = {}) {
       terms: "/terms",
       privacy: "/privacy",
       faq: "/faq",
+      /** まるっと予算ナビ（自治体予算可視化サイト）のURL */
+      budgetNavi: "https://shiosasa.github.io/budget-navi-oitapref/",
     },
     /**
      * ページを管理する政党名（空文字列の場合は政党名を省略した汎用表現を使用）

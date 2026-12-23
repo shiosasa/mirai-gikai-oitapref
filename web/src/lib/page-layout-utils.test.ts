@@ -5,6 +5,7 @@ import {
   isInterviewPage,
   isInterviewSection,
   isMainPage,
+  isWidePage,
   shouldShowDifficultySelector,
 } from "./page-layout-utils";
 
@@ -110,5 +111,18 @@ describe("extractBillIdFromPath", () => {
 
   it("returns null for the top page", () => {
     expect(extractBillIdFromPath("/")).toBeNull();
+  });
+});
+
+describe("isWidePage", () => {
+  it("returns true for /budget-navi and its sub-paths", () => {
+    expect(isWidePage("/budget-navi")).toBe(true);
+    expect(isWidePage("/budget-navi/details")).toBe(true);
+  });
+
+  it("returns false for standard pages", () => {
+    expect(isWidePage("/")).toBe(false);
+    expect(isWidePage("/topics")).toBe(false);
+    expect(isWidePage("/budget/r8")).toBe(false);
   });
 });

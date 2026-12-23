@@ -42,6 +42,11 @@ export function shouldShowDifficultySelector(pathname: string): boolean {
   );
 }
 
+/** 幅広レイアウト（ヘッダーと同じ最大幅1440px）を使うページかどうかを判定 */
+export function isWidePage(pathname: string): boolean {
+  return pathname.startsWith("/budget-navi");
+}
+
 /** インタビューページからbillIdを抽出 */
 export function extractBillIdFromPath(pathname: string): string | null {
   const match = pathname.match(/\/bills\/([^/]+)/);
