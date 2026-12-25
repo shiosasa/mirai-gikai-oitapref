@@ -4,6 +4,7 @@ import { CACHE_TAGS } from "@/lib/cache-tags";
 import {
   buildMeetingArchives,
   findAllMeetings,
+  findSessionContentById,
 } from "../repositories/meeting-repository";
 
 export const getAllMeetingsAndCommittees = unstable_cache(
@@ -26,5 +27,11 @@ export const getAllMeetingsAndCommittees = unstable_cache(
     };
   },
   ["all-meetings-and-committees"],
+  { revalidate: 3600, tags: [CACHE_TAGS.COUNCIL_SESSIONS] }
+);
+
+export const getSessionContentById = unstable_cache(
+  async (sessionId: number) => findSessionContentById(sessionId),
+  ["session-content-by-id"],
   { revalidate: 3600, tags: [CACHE_TAGS.COUNCIL_SESSIONS] }
 );

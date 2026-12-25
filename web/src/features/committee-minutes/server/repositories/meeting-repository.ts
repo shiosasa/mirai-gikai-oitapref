@@ -28,6 +28,7 @@ type SessionRow = {
   session_title?: string;
   date?: string;
   content?: string | null;
+  has_content?: boolean;
   minutes_display_mode?: string | null;
   minutes_pdf_url?: string | null;
   summary?: string | null;
@@ -114,20 +115,33 @@ function isMissingTableError(error: { code?: string | null }): boolean {
 
 export async function findAllMeetings(): Promise<MeetingSummary[]> {
   const supabase = createAdminClient();
+  // content(全文テキスト)はデータ量が大きく一覧・キャッシュ上限(2MB)を超えるため除外し、有無のみ取得する
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data, error } = await (supabase as any)
-    .from("meetings")
-    .select(
-      "id, title, meeting_type, date, term, created_at, meeting_sessions (*)"
-    )
-    .order("date", { ascending: false })
-    .order("date", { referencedTable: "meeting_sessions", ascending: false })
-    .order("id", { referencedTable: "meeting_sessions", ascending: false });
+  const sb = supabase as any;
+  const [{ data, error }, { data: contentRows }] = await Promise.all([
+    sb
+      .from("meetings")
+      .select(
+        "id, title, meeting_type, date, term, created_at, meeting_sessions (id, meeting_id, session_title, date, minutes_display_mode, minutes_pdf_url, summary, detailed_summary, decisions, attendees, bills)"
+      )
+      .order("date", { ascending: false })
+      .order("date", { referencedTable: "meeting_sessions", ascending: false })
+      .order("id", { referencedTable: "meeting_sessions", ascending: false }),
+    sb
+      .from("meeting_sessions")
+      .select("id")
+      .not("content", "is", null)
+      .neq("content", ""),
+  ]);
 
   if (error) {
     if (isMissingTableError(error)) return [];
     throw new Error(`Failed to fetch meetings: ${error.message}`);
   }
+
+  const contentIdSet = new Set<number>(
+    ((contentRows ?? []) as { id: number }[]).map((r) => r.id)
+  );
 
   const meetingFilter = await getMeetingBillFilter();
   const { data: publishedBills, error: billsError } =
@@ -152,7 +166,37 @@ export async function findAllMeetings(): Promise<MeetingSummary[]> {
     sessionStartDate: bill.council_sessions?.start_date ?? null,
     sessionEndDate: bill.council_sessions?.end_date ?? null,
   }));
-  return (data ?? []).map((row: MeetingRow) => mapMeeting(row, billLinks, []));
+  return (data ?? []).map((row: MeetingRow) =>
+    mapMeeting(
+      {
+        ...row,
+        meeting_sessions: (row.meeting_sessions ?? []).map((s) => ({
+          ...s,
+          has_content: contentIdSet.has(s.id),
+        })),
+      },
+      billLinks,
+      []
+    )
+  );
+}
+
+export async function findSessionContentById(
+  sessionId: number
+): Promise<string | null> {
+  const supabase = createAdminClient();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data, error } = await (supabase as any)
+    .from("meeting_sessions")
+    .select("content")
+    .eq("id", sessionId)
+    .maybeSingle();
+
+  if (error) {
+    if (isMissingTableError(error)) return null;
+    throw new Error(`Failed to fetch session content: ${error.message}`);
+  }
+  return (data as { content?: string | null } | null)?.content ?? null;
 }
 
 export type CommitteeListItem = {

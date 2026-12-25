@@ -1,5 +1,6 @@
 export type SessionDisplayContent = {
   content?: string | null;
+  has_content?: boolean;
   minutes_display_mode?: string | null;
   minutes_pdf_url?: string | null;
   summary?: string | null;
@@ -16,19 +17,20 @@ export function hasMinutesContent(content: string | null | undefined): boolean {
 export function hasSessionMinutes(
   session: Pick<
     SessionDisplayContent,
-    "content" | "minutes_display_mode" | "minutes_pdf_url"
+    "content" | "has_content" | "minutes_display_mode" | "minutes_pdf_url"
   >
 ): boolean {
+  const hasText =
+    session.has_content !== undefined
+      ? session.has_content
+      : hasMinutesContent(session.content);
   if (session.minutes_display_mode === "pdf") {
     return hasMinutesContent(session.minutes_pdf_url);
   }
   if (session.minutes_display_mode === "both") {
-    return (
-      hasMinutesContent(session.content) ||
-      hasMinutesContent(session.minutes_pdf_url)
-    );
+    return hasText || hasMinutesContent(session.minutes_pdf_url);
   }
-  return hasMinutesContent(session.content);
+  return hasText;
 }
 
 export function isMeetingUpdating(
