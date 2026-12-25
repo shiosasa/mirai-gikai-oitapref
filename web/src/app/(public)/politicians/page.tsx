@@ -7,7 +7,7 @@ export const metadata = {
   description: `${buildMayorTitle(siteConfig.cityName, siteConfig.mayorLabel)}と${siteConfig.councilName}議員のプロフィールや所属会派を紹介します。`,
 };
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 export default function PoliticiansPage() {
   return <PoliticiansDirectory />;

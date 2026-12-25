@@ -51,7 +51,7 @@ const _getCachedBillsByCouncilSession = unstable_cache(
   },
   ["bills-by-council-session"],
   {
-    revalidate: 600, // 10分
+    revalidate: 3600, // 10分
     tags: [CACHE_TAGS.BILLS],
   }
 );

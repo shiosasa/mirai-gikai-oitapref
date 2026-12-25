@@ -15,7 +15,7 @@ const _getCached = unstable_cache(
   },
   ["general-question-by-id"],
   {
-    revalidate: 600,
+    revalidate: 3600,
     tags: [CACHE_TAGS.GENERAL_QUESTIONS],
   }
 );

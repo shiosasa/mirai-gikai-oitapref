@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Container } from "@/components/layouts/container";
 import { ArticlesSection } from "@/features/bills/server/components/articles-section";
 import { getPublishedArticlesWithVoices } from "@/features/bills/server/loaders/get-articles";
-import { siteConfig } from "@/config/site.config";
+
+export const revalidate = 3600;
 
 export const metadata = {
   title: `トピックス`,

@@ -1,5 +1,4 @@
 import { unstable_cache } from "next/cache";
-import { getDifficultyLevel } from "@/features/bill-difficulty/server/loaders/get-difficulty-level";
 import type { DifficultyLevelEnum } from "@/features/bill-difficulty/shared/types";
 import { getActiveCouncilSession } from "@/features/council-sessions/server/loaders/get-active-council-session";
 import { CACHE_TAGS } from "@/lib/cache-tags";
@@ -15,9 +14,9 @@ import {
  * featured_priorityが設定されているタグを持つアクティブな定例会の議案を優先度順に取得
  * アクティブな定例会がない場合は全件取得
  */
-export async function getBillsByFeaturedTags(): Promise<BillsByTag[]> {
-  // キャッシュ外でcookiesにアクセス
-  const difficultyLevel = await getDifficultyLevel();
+export async function getBillsByFeaturedTags(
+  difficultyLevel: DifficultyLevelEnum = "normal"
+): Promise<BillsByTag[]> {
   const activeSession = await getActiveCouncilSession();
 
   return _getCachedBillsByFeaturedTags(
@@ -110,7 +109,7 @@ const _getCachedBillsByFeaturedTags = unstable_cache(
   },
   ["featured-bills-list"],
   {
-    revalidate: 600, // 10分（600秒）
+    revalidate: 3600, // 1時間（3600秒）
     tags: [CACHE_TAGS.BILLS, CACHE_TAGS.INTERVIEW_CONFIGS],
   }
 );

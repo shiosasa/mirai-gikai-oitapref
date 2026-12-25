@@ -19,6 +19,8 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
+export const revalidate = 3600;
+
 export default async function CommitteesPage() {
   const [{ plenaryMeetings, allCommitteeMeetings }, content] =
     await Promise.all([

@@ -19,7 +19,7 @@ const _getCached = unstable_cache(
   },
   ["budget-overviews-with-themes"],
   {
-    revalidate: 600,
+    revalidate: 3600,
     tags: [CACHE_TAGS.COUNCIL_SESSIONS],
   }
 );

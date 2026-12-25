@@ -15,5 +15,5 @@ export const getPublishedPolitician = unstable_cache(
 export const getPoliticianDiscussions = unstable_cache(
   findPoliticianDiscussions,
   ["politician-discussions"],
-  { revalidate: 600 }
+  { revalidate: 3600 }
 );

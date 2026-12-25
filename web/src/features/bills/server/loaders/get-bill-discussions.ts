@@ -13,7 +13,7 @@ export const getBillDiscussions = unstable_cache(
   },
   ["bill-discussions"],
   {
-    revalidate: 600,
+    revalidate: 3600,
     tags: [CACHE_TAGS.BILLS],
   }
 );

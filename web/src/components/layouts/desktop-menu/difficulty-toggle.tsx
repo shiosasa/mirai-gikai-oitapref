@@ -1,12 +1,9 @@
-import { getDifficultyLevel } from "@/features/bill-difficulty/server/loaders/get-difficulty-level";
 import { DifficultySelector } from "@/features/bill-difficulty/client/components/difficulty-selector";
 
 /**
  * デスクトップメニュー: 難易度切り替え (画面右上)
  */
-export async function DesktopMenuDifficultyToggle() {
-  const currentLevel = await getDifficultyLevel();
-
+export function DesktopMenuDifficultyToggle() {
   return (
     <div className="fixed top-6 right-6 z-50 w-83">
       <div
@@ -17,7 +14,7 @@ export async function DesktopMenuDifficultyToggle() {
         }}
       >
         <DifficultySelector
-          currentLevel={currentLevel}
+          currentLevel="normal"
           label="説明をもっと詳しく"
           labelStyle={{
             fontSize: "20px",

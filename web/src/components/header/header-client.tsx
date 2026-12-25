@@ -21,11 +21,14 @@ import type { HeaderNavLink } from "./build-header-nav-links";
 import { HamburgerMenu } from "./hamburger-menu";
 
 interface HeaderClientProps {
-  difficultyLevel: DifficultyLevelEnum;
+  difficultyLevel?: DifficultyLevelEnum;
   navLinks: HeaderNavLink[];
 }
 
-export function HeaderClient({ difficultyLevel, navLinks }: HeaderClientProps) {
+export function HeaderClient({
+  difficultyLevel = "normal",
+  navLinks,
+}: HeaderClientProps) {
   const pathname = usePathname();
   const { siteTitle } = useSiteAppearance();
   const showDifficultySelector = shouldShowDifficultySelector(pathname);

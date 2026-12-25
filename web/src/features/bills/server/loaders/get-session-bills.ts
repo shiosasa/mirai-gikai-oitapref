@@ -47,7 +47,7 @@ const _getCachedSessionBills = unstable_cache(
   },
   ["session-bills"],
   {
-    revalidate: 600,
+    revalidate: 3600,
     tags: [CACHE_TAGS.BILLS],
   }
 );

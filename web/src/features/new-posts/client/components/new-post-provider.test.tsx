@@ -339,11 +339,11 @@ describe("NewPostProvider", () => {
     expect(screen.queryByText("NEW")).toBeNull();
     rerender(<Page path="/topics" />);
     await settle();
-    expect(fetcher).toHaveBeenCalledTimes(2);
-    expect(screen.queryByText("NEW")).not.toBeNull();
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("NEW")).toBeNull();
   });
 
-  it("pauses background requests and refreshes when the tab becomes visible", async () => {
+  it("does not poll on 60s intervals or visibilitychange", async () => {
     vi.useFakeTimers();
     const fetcher = vi
       .fn()
@@ -362,7 +362,7 @@ describe("NewPostProvider", () => {
       document.dispatchEvent(new Event("visibilitychange"));
     });
     await settle();
-    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
   it("removes NEW at expiry without reloading the page", async () => {
@@ -435,32 +435,32 @@ describe("NewPostProvider", () => {
     await settle();
     expect(screen.queryByText("NEW")).toBeNull();
     await act(() => vi.advanceTimersByTimeAsync(60_000));
-    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(fetcher).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("NEW")).toBeNull();
   });
 
   it("reports HTTP and malformed-data failures instead of showing stale NEW", async () => {
-    vi.useFakeTimers();
     const errorLog = vi.spyOn(console, "error").mockImplementation(() => {});
     const fetcher = vi
       .fn()
-      .mockResolvedValueOnce(
-        response([publication("general_questions", "question")])
-      )
       .mockResolvedValueOnce(new Response("DB error", { status: 500 }))
       .mockResolvedValueOnce(Response.json({ publications: [] }));
     vi.stubGlobal("fetch", fetcher);
+    const { unmount } = render(
+      <NewPostProvider>
+        <NewPostBadge contentType="general_questions" contentId="question" />
+      </NewPostProvider>
+    );
+    await settle();
+    expect(screen.queryByText("NEW")).toBeNull();
+    expect(errorLog).toHaveBeenCalledTimes(1);
+    unmount();
     render(
       <NewPostProvider>
         <NewPostBadge contentType="general_questions" contentId="question" />
       </NewPostProvider>
     );
     await settle();
-    expect(screen.queryByText("NEW")).not.toBeNull();
-    await act(() => vi.advanceTimersByTimeAsync(60_000));
-    expect(screen.queryByText("NEW")).toBeNull();
-    expect(errorLog).toHaveBeenCalledTimes(1);
-    await act(() => vi.advanceTimersByTimeAsync(60_000));
     expect(errorLog).toHaveBeenCalledTimes(2);
     expect(screen.queryByText("NEW")).toBeNull();
   });
