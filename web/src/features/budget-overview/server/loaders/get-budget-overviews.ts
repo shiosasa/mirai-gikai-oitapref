@@ -18,7 +18,7 @@ const _getCachedBudgetOverviews = unstable_cache(
   },
   ["budget-overviews"],
   {
-    revalidate: 600, // 10分
+    revalidate: 3600, // 10分
     tags: [CACHE_TAGS.COUNCIL_SESSIONS],
   }
 );

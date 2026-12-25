@@ -4,6 +4,7 @@ import { Search } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Suspense } from "react";
 import { siteConfig } from "@/config/site.config";
 import { DifficultySelector } from "@/features/bill-difficulty/client/components/difficulty-selector";
 import type { DifficultyLevelEnum } from "@/features/bill-difficulty/shared/types";
@@ -21,11 +22,14 @@ import type { HeaderNavLink } from "./build-header-nav-links";
 import { HamburgerMenu } from "./hamburger-menu";
 
 interface HeaderClientProps {
-  difficultyLevel: DifficultyLevelEnum;
+  difficultyLevel?: DifficultyLevelEnum;
   navLinks: HeaderNavLink[];
 }
 
-export function HeaderClient({ difficultyLevel, navLinks }: HeaderClientProps) {
+export function HeaderClient({
+  difficultyLevel = "normal",
+  navLinks,
+}: HeaderClientProps) {
   const pathname = usePathname();
   const { siteTitle } = useSiteAppearance();
   const showDifficultySelector = shouldShowDifficultySelector(pathname);
@@ -65,7 +69,11 @@ export function HeaderClient({ difficultyLevel, navLinks }: HeaderClientProps) {
             {showDifficultySelector && (
               <DifficultySelector currentLevel={difficultyLevel} />
             )}
-            {showInterviewActions && <InterviewHeaderActions />}
+            {showInterviewActions && (
+              <Suspense fallback={null}>
+                <InterviewHeaderActions />
+              </Suspense>
+            )}
             <Link
               href="/search"
               aria-label="検索"

@@ -5,7 +5,7 @@ import { CACHE_TAGS } from "@/lib/cache-tags";
 import { findPublicReportsByBillId } from "../repositories/interview-report-repository";
 import type { PublicInterviewReport } from "./get-public-reports-by-bill-id";
 
-const REVALIDATE_SECONDS = 600;
+const REVALIDATE_SECONDS = 3600;
 const MAX_REPORTS = 1000;
 
 /**

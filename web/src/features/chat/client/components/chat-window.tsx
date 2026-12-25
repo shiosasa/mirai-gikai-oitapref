@@ -26,6 +26,7 @@ import type { BudgetChatContext } from "@/features/chat/server/services/handle-c
 import { useSiteAppearance } from "@/features/site-appearance/client/components/site-appearance-provider";
 import { useIsDesktop } from "@/hooks/use-is-desktop";
 import { useViewportHeight } from "@/hooks/use-viewport-height";
+import { useAnonymousSupabaseUser } from "../hooks/use-anonymous-supabase-user";
 import { SystemMessage } from "./system-message";
 import { UserMessage } from "./user-message";
 
@@ -187,6 +188,7 @@ export function ChatWindow({
   disableAutoFocus = false,
   sessionId,
 }: ChatWindowProps) {
+  useAnonymousSupabaseUser();
   const [input, setInput] = useState("");
   const [isMounted, setIsMounted] = useState(false);
   const { messages, sendMessage, status, error } = chatState;

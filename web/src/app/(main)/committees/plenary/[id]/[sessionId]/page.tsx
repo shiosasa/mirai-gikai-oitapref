@@ -8,7 +8,10 @@ import {
   AttendeesSection,
   BillsSection,
 } from "@/features/committee-minutes/server/components/session-extras";
-import { getAllMeetingsAndCommittees } from "@/features/committee-minutes/server/loaders/get-all-meetings";
+import {
+  getAllMeetingsAndCommittees,
+  getSessionContentById,
+} from "@/features/committee-minutes/server/loaders/get-all-meetings";
 import { MinutesPageNavigation } from "@/features/committee-minutes/shared/components/minutes-page-navigation";
 import { formatJapaneseDate } from "@/features/committee-minutes/shared/utils/format-japanese-date";
 import { NewPostBadge } from "@/features/new-posts/client/components/new-post-provider";
@@ -26,15 +29,25 @@ export default async function PlenarySessionDetailPage({
   params,
 }: PlenarySessionDetailPageProps) {
   const { id, sessionId } = await params;
-  const [{ plenaryMeetings }, currentDifficulty, { councilBaseUrl }] =
-    await Promise.all([
-      getAllMeetingsAndCommittees(),
-      getDifficultyLevel(),
-      getSiteAppearance(),
-    ]);
+  const [
+    { plenaryMeetings },
+    sessionContent,
+    currentDifficulty,
+    { councilBaseUrl },
+  ] = await Promise.all([
+    getAllMeetingsAndCommittees(),
+    getSessionContentById(Number(sessionId)),
+    getDifficultyLevel(),
+    getSiteAppearance(),
+  ]);
 
   const meeting = plenaryMeetings.find((m) => m.id.toString() === id);
-  const session = meeting?.sessions.find((s) => s.id.toString() === sessionId);
+  const rawSession = meeting?.sessions.find(
+    (s) => s.id.toString() === sessionId
+  );
+  const session = rawSession
+    ? { ...rawSession, content: sessionContent }
+    : null;
 
   if (!meeting || !session) {
     return (

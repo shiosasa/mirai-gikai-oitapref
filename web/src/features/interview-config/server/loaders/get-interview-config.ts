@@ -38,7 +38,7 @@ const _getCachedInterviewConfig = unstable_cache(
   },
   ["interview-config"],
   {
-    revalidate: 600, // 10分（600秒）
+    revalidate: 3600, // 10分（600秒）
     tags: [CACHE_TAGS.INTERVIEW_CONFIGS],
   }
 );
@@ -60,7 +60,7 @@ const _getCachedElectionInterviewConfig = unstable_cache(
   },
   ["election-interview-config"],
   {
-    revalidate: 600,
+    revalidate: 3600,
     tags: [CACHE_TAGS.INTERVIEW_CONFIGS, CACHE_TAGS.ELECTIONS],
   }
 );

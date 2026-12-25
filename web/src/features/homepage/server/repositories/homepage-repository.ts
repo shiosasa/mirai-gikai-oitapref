@@ -31,5 +31,5 @@ export const getHomepageContent = unstable_cache(
     });
   },
   ["homepage-content-v2"],
-  { tags: [CACHE_TAGS.HOMEPAGE], revalidate: 300 }
+  { tags: [CACHE_TAGS.HOMEPAGE], revalidate: 3600 }
 );

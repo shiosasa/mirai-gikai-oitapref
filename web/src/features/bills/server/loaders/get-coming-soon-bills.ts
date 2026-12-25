@@ -1,5 +1,4 @@
 import { unstable_cache } from "next/cache";
-import { getDifficultyLevel } from "@/features/bill-difficulty/server/loaders/get-difficulty-level";
 import type { DifficultyLevelEnum } from "@/features/bill-difficulty/shared/types";
 import { getActiveCouncilSession } from "@/features/council-sessions/server/loaders/get-active-council-session";
 import { CACHE_TAGS } from "@/lib/cache-tags";
@@ -11,9 +10,9 @@ import { findComingSoonBills } from "../repositories/bill-repository";
  * publish_status = 'coming_soon' でアクティブな定例会の議案を取得
  * アクティブな定例会がない場合は全件取得
  */
-export async function getComingSoonBills(): Promise<ComingSoonBill[]> {
-  // キャッシュ外でcookiesにアクセス
-  const difficultyLevel = await getDifficultyLevel();
+export async function getComingSoonBills(
+  difficultyLevel: DifficultyLevelEnum = "normal"
+): Promise<ComingSoonBill[]> {
   const activeSession = await getActiveCouncilSession();
 
   return _getCachedComingSoonBills(difficultyLevel, activeSession?.id ?? null);
@@ -54,7 +53,7 @@ const _getCachedComingSoonBills = unstable_cache(
   },
   ["coming-soon-bills-list"],
   {
-    revalidate: 600, // 10分（600秒）
+    revalidate: 3600, // 1時間（3600秒）
     tags: [CACHE_TAGS.BILLS],
   }
 );

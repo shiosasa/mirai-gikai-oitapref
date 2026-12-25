@@ -3,6 +3,8 @@ import { Container } from "@/components/layouts/container";
 import { PressConferenceDetail } from "@/features/press-conferences/client/components/press-conference-detail";
 import { getPressConferenceBySlug } from "@/features/press-conferences/server/loaders/get-press-conference-by-slug";
 
+export const revalidate = 3600;
+
 type Props = {
   params: Promise<{ slug: string }>;
 };

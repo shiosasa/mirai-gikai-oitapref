@@ -2,6 +2,8 @@ import { Container } from "@/components/layouts/container";
 import { PressConferenceList } from "@/features/press-conferences/client/components/press-conference-list";
 import { getPressConferences } from "@/features/press-conferences/server/loaders/get-press-conferences";
 
+export const revalidate = 3600;
+
 export default async function PressConferencesPage() {
   const pressConferences = await getPressConferences();
 

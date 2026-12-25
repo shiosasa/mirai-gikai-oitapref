@@ -4,7 +4,7 @@ import { siteConfig } from "@/config/site.config";
 import { GeneralQuestionsBrowser } from "@/features/general-questions/client/components/general-questions-browser";
 import { loadGeneralQuestions } from "@/features/general-questions/server/loaders/load-general-questions";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: `一般質問`,

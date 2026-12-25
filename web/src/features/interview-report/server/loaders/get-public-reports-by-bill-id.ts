@@ -7,7 +7,7 @@ import {
   findPublicReportsByBillId,
 } from "../repositories/interview-report-repository";
 
-const REVALIDATE_SECONDS = 600;
+const REVALIDATE_SECONDS = 3600;
 
 export type PublicInterviewReport = {
   id: string;

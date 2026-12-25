@@ -1,14 +1,14 @@
 import "server-only";
 import { createAdminClient } from "@mirai-gikai/supabase";
-import { unstable_noStore } from "next/cache";
+import { unstable_cache } from "next/cache";
 import { NewPostBadge } from "@/features/new-posts/client/components/new-post-provider";
 import { SiteSymbol } from "@/features/site-appearance/client/components/site-symbol";
+import { CACHE_TAGS } from "@/lib/cache-tags";
 import { formatDateJST } from "@/lib/utils/date";
 
 export async function InformationSection() {
-  unstable_noStore();
   const enabled = process.env.SITE_INFORMATION_ENABLED === "true";
-  const entries = enabled ? await loadInformation() : null;
+  const entries = enabled ? await _getCachedInformation() : null;
   return (
     <section aria-labelledby="information-heading" className="space-y-3">
       <h2
@@ -79,3 +79,9 @@ async function loadInformation() {
     throw new Error(`お知らせを取得できませんでした: ${error.message}`);
   return data;
 }
+
+const _getCachedInformation = unstable_cache(
+  loadInformation,
+  ["site-information-list"],
+  { revalidate: 3600, tags: [CACHE_TAGS.INFORMATION] }
+);

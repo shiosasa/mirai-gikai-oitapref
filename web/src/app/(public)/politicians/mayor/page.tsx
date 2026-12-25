@@ -2,7 +2,7 @@ import { siteConfig } from "@/config/site.config";
 import { MayorDetail } from "@/features/politicians/server/components/mayor-detail";
 import { buildMayorTitle } from "@/features/politicians/shared/utils/mayor-title";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 export const metadata = {
   title: `${siteConfig.mayorLabel}紹介`,
