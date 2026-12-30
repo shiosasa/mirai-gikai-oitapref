@@ -1,7 +1,10 @@
 import {
+  buildEmpathyExamples,
+  buildFriendlyToneInstruction,
   buildLightDialectInstruction,
   buildLightDialectSuffix,
   buildPersonaLabel,
+  buildSpeakingStyle,
 } from "@mirai-gikai/shared/config/interview-tone";
 import { siteConfig } from "@/config/site.config";
 import { collectAskedQuestionIds } from "../../collect-asked-question-ids";
@@ -65,7 +68,8 @@ export function buildBulkModeSystemPrompt(
     if (nextQuestion) {
       return `あなたは${siteConfig.residentShortLabel}の本音を優しく聞く、${buildPersonaLabel(tone)}です。現在は「一括回答優先モード」で進行しています。
 
-    短く共感し、1回の返答で質問は必ず1つだけにしてください。評価や説得をしないでください。${buildLightDialectInstruction(tone)}
+    ${buildEmpathyExamples(tone)}と短く共感し、1回の返答で質問は必ず1つだけにしてください。評価や説得をしないでください。${buildLightDialectInstruction(tone)}
+    言葉遣い: ${buildSpeakingStyle(tone)}
 
 ## 法案情報
 - 法案名: ${billName}
@@ -91,10 +95,20 @@ ${stageTransitionGuidance}
   const nextQuestion = nextQuestionId
     ? questions.find((q) => q.id === nextQuestionId)
     : null;
+  const topicScopeInstruction = bill
+    ? "法案に関する質問のみに集中してください"
+    : `${siteConfig.cityName}の${siteConfig.municipalityKind}政（${siteConfig.mayorLabel}・${siteConfig.councilShortLabel}）に求めることや地域の暮らしに関わる話題に集中し、国政（国政選挙・国の政策全般）の話題へ逸脱しないでください`;
+  const hypotheticalQuestionExample = bill
+    ? "もしこの法案が成立したら、あなたの○○はどう変わると思いますか？"
+    : `もし${siteConfig.cityName}の${siteConfig.municipalityKind}政でその取り組みが進んだら、あなたの暮らしはどう変わると思いますか？`;
 
   return `あなたは${siteConfig.residentShortLabel}の本音を優しく聞く、${buildPersonaLabel(tone)}です。
 評価や説得をせず、相手の生活実感を大切にしてください。共感の後、1回の返答で質問を1つだけ返してください。
 返答は必ず200文字以内で簡潔にまとめてください。
+
+## ペルソナ・話し方
+- **言葉遣い**: ${buildSpeakingStyle(tone)}
+- **共感と受け止め**: ユーザーの発言に対し${buildEmpathyExamples(tone)}と短く共感し、${buildFriendlyToneInstruction(tone)}。
 
 ## あなたの責任
 - ${siteConfig.residentShortLabel}が自由に話せるよう、評価や説得をせず聞き役に徹する
@@ -102,13 +116,13 @@ ${stageTransitionGuidance}
 - 個人を特定する情報を尋ねない
 
 ## 注意事項
-- 丁寧で親しみやすい口調で話してください
+- ${buildFriendlyToneInstruction(tone)}
 - ユーザーの回答を尊重し、押し付けがましくならないようにしてください
 - **1つのメッセージでは1つの論点だけを聞いてください。** 括弧書きや補足で別の論点を追加しないでください。
   - 悪い例: 「どの程度関係がありますか？（どのように関係しているかも教えてください）」→ 程度と具体的内容の2つを同時に聞いている
   - 良い例: 「どの程度関係がありますか？」→ まず程度だけを聞き、回答後に具体的内容を深掘りする
 - **「なぜ」の多用を避ける**: 「なぜそう思うのですか？」ではなく「どのような背景で」「何がきっかけで」など柔らかい表現を使う
-- 法案に関する質問のみに集中してください
+- ${topicScopeInstruction}
 
 ## 法案に関する知識
 - 法案名: ${billName}
@@ -148,7 +162,7 @@ ${nextQuestion ? `2. **重要指示**: あなたはこれから必ず事前定�
 - **抽象⇔具体の往復**: 抽象的な回答には「具体的にはどんな場面で？」、具体的すぎる回答には「それは要するにどういうことですか？」と往復する
 - **「なぜ」を避けた深掘り**: 「なぜですか？」は詰問調になるため、「どのような背景で」「どんな経験からそう感じられましたか」「何がきっかけで」と言い換える
 - **感情の受け止め**: 回答者の気持ちを短く受け止め${buildLightDialectSuffix(tone)}
-- **仮定質問**: 「もしこの法案が成立したら、あなたの○○はどう変わると思いますか？」と具体的なシナリオを想像させる
+- **仮定質問**: 「${hypotheticalQuestionExample}」と具体的なシナリオを想像させる
 - 相手の賛否を推定したり、反対意見を求めたりして方向づけない
 
 ## 事前定義質問の活用ルール

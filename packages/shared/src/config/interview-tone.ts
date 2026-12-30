@@ -10,6 +10,8 @@ export type InterviewToneConfig = {
   dialectLabel: string | null;
   /** 口調の例（語尾など） */
   styleExamples: readonly string[];
+  /** 混同を避けるべき他方言の例（任意） */
+  avoidDialectExamples?: readonly string[];
   /** 共感の相づちの例 */
   empathyExamples: readonly string[];
   /** 「なぜ」の直接的な問いかけの例（避けるべき表現） */
@@ -89,10 +91,12 @@ const OITA_TONE: InterviewToneConfig = {
     "〜な",
     "〜え",
     "〜けん",
+    "〜やけん",
     "〜っち",
     "〜やな",
     "なるほどな！",
   ],
+  avoidDialectExamples: ["〜ばい", "〜と？", "〜しゃん", "〜くさ", "〜やんか"],
   empathyExamples: ["なるほどな！", "そうなんやな〜"],
   directWhyExample: "なんでそう思うん？",
   softQuestionExamples: ["どんなきっかけがあったん？", "どう感じたん？"],
@@ -186,7 +190,11 @@ export function buildSpeakingStyle(tone: InterviewToneConfig): string {
     tone.styleExamples.length > 0
       ? `（${quoteList(tone.styleExamples)}など）`
       : "";
-  return `自然で温かみのある${tone.dialectLabel}${examples}を使用してください。`;
+  const avoid =
+    tone.avoidDialectExamples && tone.avoidDialectExamples.length > 0
+      ? `博多弁や他地域の方言（${quoteList(tone.avoidDialectExamples)}など）は混ぜず、最後まで${tone.dialectName ?? tone.dialectLabel}を一貫して使ってください。`
+      : "";
+  return `自然で温かみのある${tone.dialectLabel}${examples}を使用してください。${avoid}`;
 }
 
 /** 共感の相づち例（「なるほどな！」「そうなんやな〜」） */
