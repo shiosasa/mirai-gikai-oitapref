@@ -124,6 +124,7 @@
 新しい定例会分が公開された際もここに追記して管理する。
 - **令和8年第1回定例会（3月）議案書（第1号〜第51号議案・第1号報告）:** `https://www.pref.oita.jp/uploaded/attachment/2263539.pdf`
 - **令和8年第1回定例会（3月）追加議案書（第52号〜第62号議案）:** `https://www.pref.oita.jp/uploaded/attachment/2263541.pdf`
+- **令和8年第2回定例会（6月）議案書:** `https://www.pref.oita.jp/uploaded/attachment/2271802.pdf`
 
 検索（`/search`）はキーワード入力後の「検索」またはEnterキー、カテゴリの選択で実行する。カテゴリ選択は入力中のキーワードを引き継ぎ、トピックス・議案・関連する議事録を絞り込む。議案のカテゴリはカードと同じく関連記事と `bills_tags` の両経路を使い、議事録は該当議案の審議開催日と該当記事の `source_refs.session_id` を対象にする。キーワードから未分類データのカテゴリを推測しない。検索結果を50件で打ち切らず、DBのページを最後まで取得する。フォームはJavaScriptが動かない場合もGET送信で利用できる。議案は公開済みの `source = 'meeting'` のみ、議事録はアーカイブと同じ `meetings`・`meeting_sessions` を参照し、本会議・委員会それぞれの開催日別ページへリンクする。旧 `committee_meetings` のデータを混在させない。
 
