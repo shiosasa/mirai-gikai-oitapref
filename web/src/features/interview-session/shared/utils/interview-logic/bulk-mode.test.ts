@@ -267,6 +267,36 @@ describe("buildBulkModeSystemPrompt", () => {
 
     expect(result).toContain("1問");
   });
+
+  it("大分弁トーン指定時は通常プロンプト・nextQuestionId指定時の両方に大分弁と他方言混同防止が含まれる", () => {
+    const oitaTone = INTERVIEW_TONE_PRESETS.oita;
+    const normalResult = buildBulkModeSystemPrompt({
+      ...baseParams,
+      tone: oitaTone,
+    });
+    const nextQuestionResult = buildBulkModeSystemPrompt({
+      ...baseParams,
+      nextQuestionId: "q1",
+      tone: oitaTone,
+    });
+
+    expect(normalResult).toContain("九州・大分弁");
+    expect(normalResult).toContain("〜ばい");
+    expect(normalResult).toContain("なるほどな！");
+    expect(nextQuestionResult).toContain("九州・大分弁");
+    expect(nextQuestionResult).toContain("〜ばい");
+  });
+
+  it("bill=nullの場合は国政ではなく地域の行政・議会に求める話題へ集中する指示が含まれる", () => {
+    const result = buildBulkModeSystemPrompt({
+      ...baseParams,
+      bill: null,
+    });
+
+    expect(result).toContain("国政");
+    expect(result).toContain("地域の暮らしに関わる話題に集中");
+    expect(result).not.toContain("法案に関する質問のみに集中してください");
+  });
 });
 
 describe("calculateBulkModeNextQuestionId", () => {
